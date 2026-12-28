@@ -123,7 +123,8 @@ export class Renderer {
   }
   async prepare(index=0,redraw){
     const touch=!!(globalThis.AndroidBridge||globalThis.matchMedia?.('(pointer:coarse)').matches||globalThis.matchMedia?.('(any-pointer:coarse)').matches)
-    this.handheld=handheld(touch,this.canvas.clientWidth,this.canvas.clientHeight)
+    // Inside the Android app every device is a handheld GPU, whatever its CSS size.
+    this.handheld=globalThis.AndroidBridge?true:handheld(touch,this.canvas.clientWidth,this.canvas.clientHeight)
     const images=this.images=new SurfaceImages(this.handheld,index,this.r.capabilities.maxTextureSize,redraw)
     this.landscape=new Landscape()
     this.landscape.warm(0)

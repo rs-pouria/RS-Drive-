@@ -38,7 +38,7 @@ function lerpAngle(a,b,t){
 }
 function settings(){
   const p={
-    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:!isNodeTest&&(globalThis.AndroidBridge||matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse)').matches)?2:0,traffic:true,hands:true,imperial:true,lang:isNodeTest?1:0,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,lang:isNodeTest?1:0,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
     muted:false,track:0,rival:0,engine:.8,sfx:.8,music:.38,headlights:0,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
   }
@@ -55,6 +55,11 @@ function settings(){
       else p[key]=clamp(value,0,key==='best'?1e6:1)
     }
   }
+  // One-time migration: older Android builds defaulted to an uncapped frame
+  // rate, which overheats phones and makes them throttle. Move to 60 FPS once;
+  // the player can still choose Display afterwards.
+  if(globalThis.AndroidBridge&&!data.pacing60){if(p.frameLimit===2)p.frameLimit=0;p.pacing60=true}
+  else if(data.pacing60)p.pacing60=true
   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
   p.designs=lineup.map((_,i)=>designFor(data.designs?.[i]))
   return p

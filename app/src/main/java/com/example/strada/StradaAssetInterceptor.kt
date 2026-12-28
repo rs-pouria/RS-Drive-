@@ -149,7 +149,7 @@ class StradaAssetInterceptor(private val assets: AssetManager) {
         put("Accept-Ranges", "bytes")
         put("Content-Range", "bytes $start-$end/$total")
         put("Content-Length", length.toString())
-        put("Cache-Control", "no-cache")
+        put("Cache-Control", "public, max-age=31536000, immutable")
       }
       WebResourceResponse(mimeType, encoding, 206, "Partial Content", headers, bounded)
     } catch (_: Exception) {
