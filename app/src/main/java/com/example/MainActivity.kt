@@ -97,6 +97,7 @@ class MainActivity : ComponentActivity() {
           }
         },
         isImmersiveFullscreen = { immersiveFullscreen },
+        onFrameRate = { fps -> runOnUiThread { applyPanelRate(fps) } },
       )
 
     return WebView(this).apply {
@@ -194,6 +195,13 @@ class MainActivity : ComponentActivity() {
       loadUrl(StradaAssetInterceptor.BASE_URL)
       webView = this
     }
+  }
+
+  // Match the panel to the game's frame cap so a 90/120 Hz screen does not
+  // wake the WebView for frames the game will not present (less heat, steadier pacing).
+  private fun applyPanelRate(fps: Int) {
+    val target = if (fps <= 0) 0f else 60f
+    window.attributes = window.attributes.apply { preferredRefreshRate = target }
   }
 
   private fun applySystemBars(immersive: Boolean) {

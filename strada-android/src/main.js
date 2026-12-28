@@ -265,6 +265,13 @@ export class Strada {
   quality(){
     const g=this.game,q=this.prefs.quality
     const rate=frameRates[this.prefs.frameLimit]||60
+    // Ask Android to run the panel at the chosen cadence. A 120 Hz panel
+    // otherwise wakes the page twice per presented frame at a 60 FPS cap.
+    const panel=frameRates[this.prefs.frameLimit]
+    if(panel!==this.panelRate&&globalThis.AndroidBridge?.setFrameRate){
+      this.panelRate=panel
+      try{globalThis.AndroidBridge.setFrameRate(panel)}catch{}
+    }
     if(!this.plan||q!==this.plan.profile||rate!==this.plan.rate){
       g.images?.select(q)
       this.plan=resolutionPlan(profiles[q],g.canvas.clientWidth,g.canvas.clientHeight,devicePixelRatio,rate,!!g.handheld)

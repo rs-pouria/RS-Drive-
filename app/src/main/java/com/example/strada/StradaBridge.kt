@@ -14,6 +14,7 @@ class StradaBridge(
   private val context: Context,
   private val onToggleFullscreen: () -> Unit,
   private val isImmersiveFullscreen: () -> Boolean,
+  private val onFrameRate: (Int) -> Unit = {},
 ) {
   @JavascriptInterface
   fun savePhoto(dataUrl: String, fileName: String): Boolean {
@@ -59,4 +60,10 @@ class StradaBridge(
 
   @JavascriptInterface
   fun isFullscreen(): Boolean = isImmersiveFullscreen()
+
+  /** 60 or 30 asks the display for 60 Hz; 0 lets the panel run at its native rate. */
+  @JavascriptInterface
+  fun setFrameRate(fps: Int) {
+    onFrameRate(fps)
+  }
 }

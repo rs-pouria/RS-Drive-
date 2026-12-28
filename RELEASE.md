@@ -1,23 +1,86 @@
-# RS Driver — Passo Sera (Android Edition)
+<div dir="rtl">
 
-- **App Name:** RS Driver
-- **Package Name:** `com.rsdrive.app`
-- **Version:** `1.0` (`versionCode: 1`)
-- **Supported Android Versions:** Android 7.0+ (minSdk 24, targetSdk 36)
-- **Languages:** Persian (فارسی) & English
+# 🏁 RS Driver — نسخه‌ی ۱.۱ اندروید
 
-## About the Game
-**RS Driver** is a 3D alpine and coastal mountain-pass driving game featuring a 24 km route across six distinct regions (*Lago di Sera*, *Bosco Verde*, *San Luca*, *Val di Rocca*, *Passo delle Aquile*, and *Costa d'Oro*), three customizable Verona sports cars (*Corsa 6S*, *Falco R*, and *Strale 82*), dynamic weather and lighting, real-time audio synthesis, road racing, time trials with ghost/pace rivals, and Photo Mode.
+**جاده‌ی کوهستانی پَسّو سرا، حالا روان‌تر، خنک‌تر و پایدارتر روی گوشی.**
 
-## Offline Gameplay
-All 3D models, road and terrain surfaces, textures, fonts, sound effects, music tracks, and shaders are bundled inside the APK and served locally via `StradaAssetInterceptor` (`https://appassets.androidplatform.net/`). No internet connection is required to play.
+۲۴ کیلومتر جاده‌ی پیوسته از دریاچه‌ی سِرا تا فانوس دریایی پونتا استلا، سه خودروی اسپرت ورونا، آب‌وهوای پویا، روز و شب، مسابقه با ۵ راننده‌ی هوش مصنوعی، تایم‌تریال با روح رکورد و حالت عکاسی. همه چیز داخل APK و **کاملاً آفلاین**.
 
-## Installation Instructions
-1. Download the signed release APK (`RS-Driver-Android-v1.0-release.apk`).
-2. On your Android device, open the downloaded `.apk` file.
-3. If prompted, enable **Install unknown apps** for your browser or file manager.
-4. Tap **Install** and launch **RS Driver**.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/app/src/main/assets/strada/plates/2.webp" width="100%" alt="خط شروع، دریاچه سرا">
+</p>
 
-## Known Limitations
-- **Private Drive Online Multiplayer:** Unavailable in this standalone offline Android edition. Solo Free Drive, Road Race (6-car AI race), Time Trial, Garage/Design, Route Map, and Photo Mode all work offline.
-- **Photo Mode Exports:** Saved as PNG files into `Pictures/RS Driver` (Android 10+) or app-specific external Pictures storage (Android 7–9).
+## ✨ تازه‌های این نسخه
+
+| | تغییر | چه فرقی حس می‌کنی |
+|---|---|---|
+| ⚡ | **سقف ۶۰ فریم به‌صورت پیش‌فرض** (قبلاً بدون سقف) | گوشی‌های ۹۰ و ۱۲۰ هرتز دیگه داغ نمی‌کنن و بعد از چند دقیقه افت فریم نمی‌گیرن |
+| 🖥️ | **هماهنگ کردن نرخ نوسازی صفحه با سقف فریم** | وقتی بازی ۶۰ فریمه، صفحه هم ۶۰ هرتز کار می‌کنه؛ پردازش اضافه‌ی جاوااسکریپت نصف می‌شه و فریم‌ها یکنواخت‌تر می‌رسن |
+| 📱 | **تشخیص کامل گوشی و تبلت داخل اپ** | بودجه‌ی پیکسل و تکسچرهای سبک‌تر پانوراما در حالت Auto و Low حالا روی همه‌ی دستگاه‌ها، از جمله تبلت، درست اعمال می‌شه |
+| 💾 | **کش دائمی فایل‌های بازی** | مدل‌ها و صداها سریع‌تر و بدون بارگذاری دوباره خونده می‌شن |
+| 🔄 | **انتقال خودکار تنظیمات قبلی** | اگه قبلاً روی Display بودی، یک بار به ۶۰ فریم منتقل می‌شی؛ هر وقت خواستی از تنظیمات برش گردون |
+
+> 🎨 **کیفیت گرافیک دست نخورده.** پیش‌تنظیم‌های Medium، High، X-High و Ultra دقیقاً مثل قبل‌ان. تغییرات فقط روی زمان‌بندی فریم و حالت‌های Auto و Low اثر دارن.
+
+## 📸 تصاویر داخل بازی
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/app/src/main/assets/strada/plates/5.webp" width="49%" alt="ورونا کورسا 6S، گردنه عقاب‌ها">
+  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/app/src/main/assets/strada/plates/8.webp" width="49%" alt="ورونا فالکو R، گردنه عقاب‌ها">
+</p>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/app/src/main/assets/strada/plates/6.webp" width="49%" alt="ورونا استراله 82، گردنه عقاب‌ها">
+  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/app/src/main/assets/strada/plates/3.webp" width="49%" alt="ورونا کورسا 6S">
+</p>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/app/src/main/assets/strada/plates/1.webp" width="32%" alt="ورونا فالکو R">
+  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/app/src/main/assets/strada/plates/4.webp" width="32%" alt="ورونا کورسا 6S">
+  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/app/src/main/assets/strada/plates/9.webp" width="32%" alt="ورونا فالکو R">
+</p>
+
+## 🚗 گاراژ
+
+| خودرو | موتور | شخصیت |
+|---|---|---|
+| **ورونا کورسا 6S** | شش‌سیلندر تخت توئین‌توربو | گشتاور پهن و آمپر کلاسیک عقربه‌ای |
+| **ورونا فالکو R** | V10 تنفس طبیعی | تعویض دنده‌ی سریع، دور بالا و نمایشگر دیجیتال مسابقه |
+| **ورونا استراله 82** | V6 توربو | سبک، با عقب زنده و آمپرهای مکانیکی |
+
+## 🗺️ مسیر
+
+دریاچه‌ی سِرا ← جنگل سبز ← سن لوکا ← دره‌ی صخره ← گردنه‌ی عقاب‌ها ← ساحل طلایی ← فانوس پونتا استلا
+
+## 🎮 پیشنهاد برای بهترین تجربه
+
+- **گوشی میان‌رده:** گرافیک Auto + وضوح تطبیقی روشن + ۶۰ فریم
+- **گوشی ضعیف یا بازی طولانی:** Low + ۳۰ فریم
+- **گوشی پرچم‌دار:** High یا Ultra؛ اگه صفحه‌ی ۱۲۰ هرتز داری و گوشی خنک می‌مونه، Display رو امتحان کن
+- نمایش FPS از **تنظیمات ← ویدیو ← نمایش FPS**
+
+## 📦 نصب
+
+1. فایل `RS-Driver-Android-v1.1-release.apk` رو از پایین همین صفحه دانلود کن.
+2. بازش کن و اگه خواست، اجازه‌ی **نصب برنامه‌های ناشناس** رو بده.
+3. **نصب** رو بزن. نسخه‌ی ۱.۱ روی نسخه‌ی قبلی نصب می‌شه و رکوردها و تنظیماتت می‌مونه.
+
+## 🔐 مشخصات
+
+| | |
+|---|---|
+| نام بسته | `com.rsdrive.app` |
+| نسخه | 1.1 (versionCode 2) |
+| اندروید | ۷.۰ به بالا (minSdk 24، targetSdk 36) |
+| امضا | APK امضاشده‌ی ریلیز؛ اثر SHA-256 در فایل `.sha256` |
+| زبان | فارسی و انگلیسی |
+| اینترنت | لازم نیست |
+
+## ⚠️ محدودیت‌ها
+
+- **رانندگی خصوصی دونفره** آنلاینه و در این نسخه‌ی آفلاین غیرفعاله. رانندگی آزاد، مسابقه‌ی ۶ نفره، تایم‌تریال، گاراژ، نقشه و حالت عکاسی کامل کار می‌کنن.
+- عکس‌های حالت عکاسی در `Pictures/RS Driver` ذخیره می‌شن.
+
+---
+
+بر پایه‌ی بازی متن‌باز [Strada · Passo Sera](https://github.com/Leonxlnx/Strada) از Leon Lin، با مجوز MIT. این نسخه همه‌ی ویژگی‌های آخرین نسخه‌ی مخزن اصلی رو داره.
+
+</div>
