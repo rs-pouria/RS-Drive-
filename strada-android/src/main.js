@@ -482,10 +482,17 @@ export class Strada {
     if(elapsed<640||elapsed<1160&&f.lag<3)return
     this.fps=1000*f.count/elapsed
     if(this.prefs.dynamic&&now>this.cooldown&&f.seconds>.59){
-      const next=nextScale(this.autoScale,this.plan,f,target,this.workTimer.cost())
+      let next=nextScale(this.autoScale,this.plan,f,target,this.workTimer.cost())
       this.stepDetail(now,next,target)
+      const android=!!globalThis.AndroidBridge
+      // Every resolution change reallocates the offscreen targets, which is a
+      // visible hitch on phone GPUs. Use coarse steps and change less often.
+      if(android&&next!==this.autoScale){
+        const q=clamp(Math.round(next*10)/10,this.plan.floor,this.plan.maxScale)
+        next=Math.abs(q-this.autoScale)<.075?this.autoScale:q
+      }
       if(next!==this.autoScale){
-        this.cooldown=now+(next>this.autoScale?4500:600)
+        this.cooldown=now+(next>this.autoScale?(android?9000:4500):(android?1800:600))
         this.autoScale=next
         this.quality()
       }

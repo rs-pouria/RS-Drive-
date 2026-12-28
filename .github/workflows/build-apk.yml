@@ -46,8 +46,8 @@ jobs:
       - name: Prepare APK artifact
         run: |
           mkdir -p release
-          cp app/build/outputs/apk/debug/app-debug.apk release/RS-Driver-Android-v1.2-debug.apk
-          (cd release && sha256sum RS-Driver-Android-v1.2-debug.apk > RS-Driver-Android-v1.2-debug.apk.sha256)
+          cp app/build/outputs/apk/debug/app-debug.apk release/RS-Driver-Android-v1.3-debug.apk
+          (cd release && sha256sum RS-Driver-Android-v1.3-debug.apk > RS-Driver-Android-v1.3-debug.apk.sha256)
 
       - name: Upload APK to GitHub Releases
         uses: softprops/action-gh-release@v2
@@ -58,5 +58,5 @@ jobs:
           draft: false
           prerelease: true
           files: |
-            release/RS-Driver-Android-v1.2-debug.apk
-            release/RS-Driver-Android-v1.2-debug.apk.sha256
+            release/RS-Driver-Android-v1.3-debug.apk
+            release/RS-Driver-Android-v1.3-debug.apk.sha256

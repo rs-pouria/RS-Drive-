@@ -162,7 +162,8 @@ export class Nature {
     this.falesia?.populate(this,origin,this.fx,this.fz,this.aperture,orbit,cut)
   }
   populate(d,force=false,orbit=false,driver=false,camera=null){
-    const rebuild=force||Math.abs(d-this.last)>=5.5||!!orbit!==this.orbit||
+    const arrived=this.groveWait&&this.landscape.revision!==this.groveSeen
+    const rebuild=force||arrived||Math.abs(d-this.last)>=5.5||!!orbit!==this.orbit||
       driver!==this.driver||this.lastDensity!==this.density||this.cachedView!==this.view
     const update=this.stoneView.begin(d,camera,orbit,rebuild)
     if(!rebuild){
@@ -204,7 +205,15 @@ export class Nature {
       selected[offset+19]=id
       passIndices[band][passCounts[band]++]=length++
     }
+    this.groveWait=false
+    this.groveSeen=this.landscape.revision
     for(let k=begin;k<=end;k++){
+      // Distant groves wait for the worker instead of scattering on the
+      // main thread; they fade in from the fog line a moment later.
+      if(this.landscape.worker&&!force&&(k<c-1||k>c+2)&&!this.landscape.has('grove',k)){
+        this.groveWait=true
+        continue
+      }
       const raw=this.landscape.get('grove',k)
       const items=k*CHUNK>d+view.stone+20||(k+1)*CHUNK<d-view.stone-20?this.silhouettes(raw):raw
       for(let j=0;j<items.length;j+=STRIDE){

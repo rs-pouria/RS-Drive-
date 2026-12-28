@@ -316,21 +316,36 @@ export class Renderer {
   }
   stream(d,jump=false){
     const c=Math.floor(d/CHUNK)
-    if(this.index===c&&!jump)return
-    this.index=c
-    this.landscape.warm(c)
     const {road,rear}=this.view
-    for(const [k,g] of this.chunks)if(k<c-rear||k>c+road){
-      this.chunks.delete(k);release(g)
+    let moved=false
+    if(this.index!==c||jump){
+      this.index=c
+      moved=true
+      this.landscape.warm(c)
+      for(const [k,g] of this.chunks)if(k<c-rear||k>c+road){
+        this.chunks.delete(k);release(g)
+      }
+      this.streamPending=true
     }
-    for(let i=c-rear;i<=c+road;i++)if(!this.chunks.has(i)){
+    if(!this.streamPending)return
+    // Building a corridor on the main thread is the largest hitch while
+    // driving. The nearest chunks are needed now; farther ones join one per
+    // frame, and only once the scenery worker has delivered their packet.
+    const worker=!!this.landscape.worker
+    let built=0,pending=false
+    for(let i=c-rear;i<=c+road;i++){
+      if(this.chunks.has(i))continue
+      const near=jump||!worker||i>=c-1&&i<=c+2
+      if(!near&&(built>0||!this.landscape.has('road',i))){pending=true;continue}
       const g=corridor(i*CHUNK,this.materials,this.landscape.get('road',i))
       this.chunks.set(i,g)
       this.stage.add(g)
       g.updateMatrixWorld(true)
       g.traverse(node=>{node.matrixAutoUpdate=false;node.matrixWorldAutoUpdate=false})
+      built++
     }
-    this.bands.sync(this.chunks,c,road)
+    this.streamPending=pending
+    if(built||moved)this.bands.sync(this.chunks,c,road)
   }
   visible(d,back,ahead){
     for(const [i,g] of this.chunks){
