@@ -297,7 +297,7 @@ export class Renderer {
     const w=Math.max(2,Math.round(this.width*factor)),h=Math.max(2,Math.round(this.height*factor))
     this.camera.aspect=ratio
     this.camera.updateProjectionMatrix()
-    const reconstruct=this.reconstruct!==false&&this.adaptive&&this.view!==profiles[1]&&!exportPixels
+    const reconstruct=this.reconstruct!==false&&this.adaptive&&this.view!==profiles[1]&&!this.view.lite&&!exportPixels
     const [outW,outH]=outputExtent(w,h,this.width,this.height,devicePixelRatio,reconstruct,this.handheld)
     if(this.canvas.width!==outW||this.canvas.height!==outH)this.r.setSize(outW,outH,false)
     if(this.mainTarget.width!==w||this.mainTarget.height!==h)this.mainTarget.setSize(w,h)

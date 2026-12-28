@@ -17,8 +17,16 @@ export const profiles=Object.freeze([
   preset('Ultra',  1.17, 6720000, .875,  512,1.28, 3840,  1.38,  1410,709,1235,126,37.5,336,  1.83)
 ])
 export const qualityNames=profiles.map(q=>q.label)
-export function pixelBudget(index,adaptive,parked,dynamic=index===0){
-  const view=profiles[index]||profiles[0]
+// Lighter-than-Low steps that only Auto reaches, and only inside the Android
+// app, when the lowest shading resolution still misses the frame budget.
+// The fog line follows the shorter reach, so trees fade instead of popping.
+const lite=(...a)=>Object.freeze({...preset(...a),lite:true})
+export const mobileViews=Object.freeze([
+  lite('Lite',    .66,  900000, .26,  128,.6,   1024,  .5,     640,360, 470, 36,10.5,100,  .66),
+  lite('Minimal', .56,  680000, .2,   96, .5,   768,   .36,    520,300, 360, 28, 8.5, 80,  .52)
+])
+export function pixelBudget(index,adaptive,parked,dynamic=index===0,step=0){
+  const view=(index===0&&step>0&&mobileViews[step-1])||profiles[index]||profiles[0]
   const ceiling=view.scale||1
   const driving=dynamic&&!parked
   const scale=driving?Math.min(ceiling,adaptive):ceiling
@@ -32,6 +40,7 @@ export function pixelBudget(index,adaptive,parked,dynamic=index===0){
 
 // Limit the offscreen buffers on high-DPI handsets, independently of photo export.
 export function renderPixelCap(view,handheld){
+  if(view.lite)return view.pixels
   if(handheld&&view===profiles[0])return 1280000
   if(handheld&&view===profiles[1])return 960000
   return view.pixels

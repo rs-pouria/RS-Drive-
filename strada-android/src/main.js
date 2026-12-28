@@ -64,6 +64,17 @@ function settings(){
   p.designs=lineup.map((_,i)=>designFor(data.designs?.[i]))
   return p
 }
+// First guess for the Android detail step: the device's own memory class,
+// then whatever step this device settled on during earlier drives.
+function initialDetail(){
+  if(!globalThis.AndroidBridge)return 0
+  try{
+    const saved=localStorage.getItem('rs-detail')
+    if(saved!==null)return clamp(Math.round(Number(saved))||0,0,2)
+  }catch{}
+  const memory=navigator.deviceMemory||4,cores=navigator.hardwareConcurrency||4
+  return memory<=2||cores<=4?2:memory<=4?1:0
+}
 function fatal(e){
   console.error(e)
   loader.hidden=false;loader.className='error'
@@ -92,6 +103,7 @@ export class Strada {
     this.hideHud=false
     this.record=false
     this.fps=0
+    this.detail=initialDetail()
     this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
     this.still=true;this.samples=0;this.saving=false
     this.step=0
@@ -279,7 +291,7 @@ export class Strada {
       this.autoScale=this.plan.initial
       this.cooldown=0
     }
-    const {view,scale,mirrorScale,driving}=pixelBudget(q,this.autoScale,this.still,this.prefs.dynamic)
+    const {view,scale,mirrorScale,driving}=pixelBudget(q,this.autoScale,this.still,this.prefs.dynamic,q===0&&this.prefs.dynamic?this.detail:0)
     if(g.view!==view||g.scale!==scale||g.mirrorScale!==mirrorScale||g.adaptive!==driving){
       this.workTimer?.reset()
       g.setFidelity(view,scale,mirrorScale,driving)
@@ -295,7 +307,7 @@ export class Strada {
     climate(s,light.weather,s.d)
     g.rig.style=style
     g.headlightMode=p.headlights??0
-    g.camIndex=p.camera;g.motion=p.motion
+    g.camIndex=p.camera;g.motion=p.motion&&!(p.quality===0&&p.dynamic&&this.detail)
     if(s.pair||!p.cinematic||this.reducedMotion.matches)s.incident=null
     g.cockpit.imperial=!!p.imperial
     g.cockpit.hands=p.hands
@@ -471,6 +483,7 @@ export class Strada {
     this.fps=1000*f.count/elapsed
     if(this.prefs.dynamic&&now>this.cooldown&&f.seconds>.59){
       const next=nextScale(this.autoScale,this.plan,f,target,this.workTimer.cost())
+      this.stepDetail(now,next,target)
       if(next!==this.autoScale){
         this.cooldown=now+(next>this.autoScale?4500:600)
         this.autoScale=next
@@ -478,6 +491,27 @@ export class Strada {
       }
     }
     this.resetStats()
+  }
+  // Android only: when Auto already shades at its resolution floor and the
+  // drive still misses the frame budget, lighten the world itself one step.
+  // Remember the step per device so the next launch starts where it settled.
+  stepDetail(now,next,target){
+    if(!globalThis.AndroidBridge||this.prefs.quality!==0||!this.prefs.dynamic||this.still)return
+    const floor=this.plan&&next<=this.plan.floor+.001
+    if(floor&&this.fps<target*.86){
+      this.slow=(this.slow||0)+1;this.quick=0
+      if(this.slow>=3&&this.detail<2)this.setDetail(this.detail+1,now)
+    }else if(!floor&&this.fps>target*.97&&next>=this.plan.maxScale-.001){
+      this.quick=(this.quick||0)+1;this.slow=0
+      if(this.quick>=25&&this.detail>0)this.setDetail(this.detail-1,now)
+    }else{this.slow=0;this.quick=0}
+  }
+  setDetail(step,now){
+    this.detail=step;this.slow=0;this.quick=0
+    this.cooldown=now+2500
+    try{localStorage.setItem('rs-detail',String(step))}catch{}
+    this.game.motion=this.prefs.motion&&!step
+    this.quality()
   }
   frame(now){
     requestAnimationFrame(this.frame)
