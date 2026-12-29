@@ -2,6 +2,11 @@
 
 تمام تغییرات مهم نسخه‌های عمومی **RS Driver** در این فایل ثبت می‌شوند.
 
+## [2.3.0] — 2026-12-29
+- **رفع ریشه‌ای باگ سایه‌ها روی موبایل:** سایه تک‌پاس بدون `scissorTest` روی اندروید، تثبیت اطلس `1536` در `Auto` (بدون بازتخصیص وسط رانندگی و با PCF دو-تپ)، افزودن `polygonOffset` به `shadowDepth` و `nature.depth` و تعیین صریح `highp sampler2DShadow` در `light.js` و `air.js`.
+- **رفع گلیچ بازتاب و TBDR:** غیرفعال‌سازی `reflectionCrop` (`scissorTest` روی `mirrorTex` میپ‌مپ‌دار) در موبایل و بازگرداندن `autoClear` استاندارد در `Optics.finish()` همراه با بازنشانی تاریخچه هنگام resize بافت `localAir`.
+- **رفع افت فریم و مکث‌های GPU:** کاهش ۸ برابری `gl.generateMipmap(TEXTURE_CUBE_MAP)` در چرخش `cubeCam`، حذف `EXT_disjoint_timer_query_webgl2` ناپایدار در WebView، محدودسازی سقف upscale موبایل در `reconstruct.js` (`760k` / `1.22×`) و تنظیم `View.LAYER_TYPE_NONE` روی WebView.
+
 ## [2.2.0] — 2026-12-29
 - **رفع باگ نصب جدید:** ثبت پرچم‌های `pacing60` و `v21Restore` روی اجرای اول تا تنظیمات گرافیکی کاربر در اجرای دوم بازنشانی نشود.
 - **اصلاح کش وب‌ویو در آپدیت‌ها:** `Cache-Control: immutable` فقط برای `assets/` هش‌شده و پاکسازی یک‌باره کش هنگام ارتقای `versionCode`.

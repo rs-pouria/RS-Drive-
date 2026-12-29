@@ -192,7 +192,9 @@ export class Renderer {
     this.scene.add(this.riva.root,this.nature.root,ivy.root,sprigs.root,cascade.root,understory.root)
     this.shadowCamera=new T.OrthographicCamera(-55,55,33,-33,1,238)
     this.sunCache=new SunCache()
-    this.shadowDepth=new T.MeshDepthMaterial({side:T.DoubleSide})
+    this.sunCache.singlePass=!!this.handheld
+    this.reflectionCrop=!this.handheld
+    this.shadowDepth=new T.MeshDepthMaterial({side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:2})
     this.shadowDepth.colorWrite=false
     this.mirrorTex=target(720,405,false,true)
     this.mirrorCamera=new T.PerspectiveCamera()
@@ -280,7 +282,7 @@ export class Renderer {
     if(!adaptive&&this.adaptive&&this.sunCache.resolution!==view.shadow)this.force=true
     this.adaptive=adaptive
     const {paint:size,atlas}=effectPlan(view,scale,adaptive)
-    this.sunCache.resolution=atlas
+    this.sunCache.resolution=this.handheld&&view===profiles[0]?1536:atlas
     if(this.cubeTarget.width!==size){
       this.cubeTarget.setSize(size,size)
       this.probeMark=-Infinity
@@ -520,22 +522,25 @@ export class Renderer {
       plan.vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)
     }
     const old=this.scene.overrideMaterial,now=u.clock.value
-    this.scene.overrideMaterial=this.shadowDepth
-    this.sky.visible=false
-    u.clock.value=plan.phase
-    this.r.setRenderTarget(this.shadowTex)
-    this.visible(plan.anchor,77,162)
-    c.layers.set(0)
-    this.r.render(this.scene,c)
-    c.layers.set(3)
-    this.nature.selectPass(3)
-    this.scene.overrideMaterial=this.nature.depth
-    this.r.autoClear=false
-    this.r.render(this.scene,c)
-    this.r.autoClear=true
-    u.clock.value=now
-    this.scene.overrideMaterial=old
-    this.sky.visible=true
+    try{
+      this.scene.overrideMaterial=this.shadowDepth
+      this.sky.visible=false
+      u.clock.value=plan.phase
+      this.r.setRenderTarget(this.shadowTex)
+      this.visible(plan.anchor,77,162)
+      c.layers.set(0)
+      this.r.render(this.scene,c)
+      c.layers.set(3)
+      this.nature.selectPass(3)
+      this.scene.overrideMaterial=this.nature.depth
+      this.r.autoClear=false
+      this.r.render(this.scene,c)
+    }finally{
+      this.r.autoClear=true
+      u.clock.value=now
+      this.scene.overrideMaterial=old
+      this.sky.visible=true
+    }
     if(plan.complete(u))this.lightMark=plan.anchor
   }
   reflections(d,full=false){
@@ -550,8 +555,15 @@ export class Renderer {
     }else{
       const k=[2,4,0,5,2,1,4,3][this.nextFace]
       cube.updateMatrixWorld()
-      this.r.setRenderTarget(this.cubeTarget,k)
-      this.r.render(this.scene,cube.children[k])
+      const tex=this.cubeTarget.texture
+      const prevMip=tex.generateMipmaps
+      tex.generateMipmaps=this.nextFace===7
+      try{
+        this.r.setRenderTarget(this.cubeTarget,k)
+        this.r.render(this.scene,cube.children[k])
+      }finally{
+        tex.generateMipmaps=prevMip
+      }
       this.nextFace=(this.nextFace+1)%8
     }
     this.probeMark=d

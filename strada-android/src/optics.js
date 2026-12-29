@@ -342,6 +342,7 @@ export class Optics{
     this.u.airPixel.value.set(1/aw,1/ah)
     if(this.localAir.width!==aw||this.localAir.height!==ah){
       this.localAir.setSize(aw,ah);this.previousAir.setSize(aw,ah)
+      this.valid=false
     }
     const stride=quality>1.2?2.85:quality>1.05?3.46:4
     const sw=Math.max(2,Math.ceil(w/stride)),sh=Math.max(2,Math.ceil(h/stride))
@@ -415,26 +416,20 @@ export class Optics{
   }
   finish(r){
     const [filter,isolate,scatter,film,air]=this.passes
-    const prevClear=r.autoClear
-    r.autoClear=false
-    try{
-      this.u.previousAir.value=this.previousAir.texture
-      r.setRenderTarget(this.localAir);r.render(air,this.camera)
-      this.u.localAir.value=this.localAir.texture
-      this.u.accumulated.value=this.previous.texture
-      r.setRenderTarget(this.current);r.render(filter,this.camera)
-      // Defocused headlamps should not grow a sharp second image at the
-      // last lens position. Extract glare from the integrated exposure.
-      const main=this.u.mainColor.value
-      if(this.u.aperture.value.x>0)this.u.mainColor.value=this.current.texture
-      r.setRenderTarget(this.light);r.render(isolate,this.camera)
-      this.u.mainColor.value=main
-      r.setRenderTarget(this.scatter);r.render(scatter,this.camera)
-      this.u.accumulated.value=this.current.texture
-      r.setRenderTarget(null);r.render(film,this.camera)
-    }finally{
-      r.autoClear=prevClear
-    }
+    this.u.previousAir.value=this.previousAir.texture
+    r.setRenderTarget(this.localAir);r.render(air,this.camera)
+    this.u.localAir.value=this.localAir.texture
+    this.u.accumulated.value=this.previous.texture
+    r.setRenderTarget(this.current);r.render(filter,this.camera)
+    // Defocused headlamps should not grow a sharp second image at the
+    // last lens position. Extract glare from the integrated exposure.
+    const main=this.u.mainColor.value
+    if(this.u.aperture.value.x>0)this.u.mainColor.value=this.current.texture
+    r.setRenderTarget(this.light);r.render(isolate,this.camera)
+    this.u.mainColor.value=main
+    r.setRenderTarget(this.scatter);r.render(scatter,this.camera)
+    this.u.accumulated.value=this.current.texture
+    r.setRenderTarget(null);r.render(film,this.camera)
     const tmp=this.previousAir
     this.previousAir=this.localAir;this.localAir=tmp
     const prev=this.previous

@@ -2,7 +2,7 @@
 // canopy. The rays end at the first visible surface. No baked screen masks.
 export const airPass=/*glsl*/`
   uniform mat4 viewToLight,viewToPreviousLight;
-  uniform sampler2DShadow shadeDepth,shadeLast;
+  uniform highp sampler2DShadow shadeDepth,shadeLast;
   uniform float shadeHistory;
   uniform sampler2D previousAir;
   uniform vec3 lightView;
@@ -49,18 +49,18 @@ export const airPass=/*glsl*/`
   // D3D11 translates a shadow lookup to a comparison sampler. Fixed
   // groups let the driver evaluate each group with a single uniform path
   // and avoid derivatives inside a loop with a variable trip count.
-  float scatterAt(sampler2DShadow atlas,vec3 p,float index,float stride){
+  float scatterAt(highp sampler2DShadow atlas,vec3 p,float index,float stride){
     vec2 edge=abs(p.xy-.5);
     float window=1.-smoothstep(.423,.49,max(edge.x,edge.y));
     return textureLod(atlas,p,0.)*window*(1.0115-.023*(index+.5)*stride);
   }
-  float fourShafts(sampler2DShadow atlas,vec3 p,vec3 stepRay,float index,float stride){
+  float fourShafts(highp sampler2DShadow atlas,vec3 p,vec3 stepRay,float index,float stride){
     return scatterAt(atlas,p,                 index,   stride)+
            scatterAt(atlas,p+stepRay,         index+1.,stride)+
            scatterAt(atlas,p+stepRay*2.,      index+2.,stride)+
            scatterAt(atlas,p+stepRay*3.,      index+3.,stride);
   }
-  float lightPath(sampler2DShadow atlas,mat4 transform,vec3 ray,float seed,int probes){
+  float lightPath(highp sampler2DShadow atlas,mat4 transform,vec3 ray,float seed,int probes){
     float stride=22./float(probes);
     vec3 stepRay=mat3(transform)*ray/float(probes);
     vec3 p=transform[3].xyz*.5+.5+stepRay*seed;

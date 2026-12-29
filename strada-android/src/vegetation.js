@@ -474,9 +474,9 @@ const depthFrag=/*glsl*/`
 export function plantMaterials(u){
   const conf={vertexShader:vertex,side:T.DoubleSide,uniforms:{...u,woodScale:{value:1},woodRear:{value:125},woodAnchor:{value:new T.Vector2()},woodRange:{value:new T.Vector4(17,34,53,520)}}}
   return {
-    depth:new T.ShaderMaterial({...conf,colorWrite:false,defines:{DEPTH:1},fragmentShader:varying+depthFrag}),
+    depth:new T.ShaderMaterial({...conf,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:2,defines:{DEPTH:1},fragmentShader:varying+depthFrag}),
     mat:new T.ShaderMaterial({...conf,fragmentShader:common+varying+natureFrag}),
-    escarpmentDepth:new T.ShaderMaterial({...conf,colorWrite:false,vertexShader:cragVertex,fragmentShader:'void main(){gl_FragColor=vec4(0.);}' }),
+    escarpmentDepth:new T.ShaderMaterial({...conf,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:2,vertexShader:cragVertex,fragmentShader:'void main(){gl_FragColor=vec4(0.);}' }),
     crag:new T.ShaderMaterial({...conf,vertexShader:cragVertex,fragmentShader:common+varying+cliffFrag}),
     rock:new T.ShaderMaterial({...conf,defines:{ROCK:1},fragmentShader:common+varying+cliffFrag})
   }

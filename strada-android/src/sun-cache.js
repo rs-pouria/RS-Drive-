@@ -23,17 +23,19 @@ export class SunCache{
     this.pending=false
     this.vp=new T.Matrix4()
     this.published=-1
+    this.singlePass=false
   }
   begin(d,mark,scale,time,force,still){
     this.now=time
     const shift=Math.abs(d-mark)
     const target=this.maps[this.write]
     const width=this.resolution||sizeForLight(scale),height=width*5/8
+    const single=!!(still||this.singlePass)
     const reset=force||shift>26||width!==target.width&&this.pending||this.pending&&Math.abs(d-this.anchor)>4.4
     if(!reset&&!this.pending&&shift<=19.65)return null
-    this.blend=!reset
+    this.blend=!reset&&!this.singlePass
     if(!this.pending||reset){
-      this.pending=!reset&&!still
+      this.pending=!reset&&!single
       this.anchor=d
       this.phase=time
       if(target.width!==width||target.height!==height)target.setSize(width,height)

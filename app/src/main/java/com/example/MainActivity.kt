@@ -106,6 +106,7 @@ class MainActivity : ComponentActivity() {
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.MATCH_PARENT,
         )
+      setLayerType(View.LAYER_TYPE_NONE, null)
       setBackgroundColor(AndroidColor.parseColor("#101316"))
       overScrollMode = View.OVER_SCROLL_NEVER
       isHorizontalScrollBarEnabled = false

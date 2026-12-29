@@ -1,12 +1,12 @@
 <div dir="rtl" align="center">
 
-<img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/01-hero.png" width="100%" alt="RS Driver v2.2">
+<img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/01-hero.png" width="100%" alt="RS Driver v2.3">
 
-# RS Driver v2.2
+# RS Driver v2.3
 
-**ممیزی فشرده، رفع باگ‌های پنهان اندروید و رابط فارسی، و بهینه‌سازی بدون کوچک‌ترین افت کیفیت**
+**رفع تخصصی باگ سایه‌ها، گلیچ بازتاب جاده خیس و افت فریم روی GPUهای موبایل (Adreno / Mali / PowerVR)**
 
-[![دانلود مستقیم APK](https://img.shields.io/badge/%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_RS--Driver--v2.2.apk-ffb512?style=for-the-badge&logo=android&logoColor=111419)](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.2.0/RS-Driver-Android-v2.2-release.apk)
+[![دانلود مستقیم APK](https://img.shields.io/badge/%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_RS--Driver--v2.3.apk-ffb512?style=for-the-badge&logo=android&logoColor=111419)](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.3.0/RS-Driver-Android-v2.3-release.apk)
 
 </div>
 
@@ -16,29 +16,23 @@
 
 | مشخصه | مقدار |
 |---|---|
-| **فایل** | `RS-Driver-Android-v2.2-release.apk` |
-| **نسخه** | `2.2` (`versionCode: 10`) |
+| **فایل** | `RS-Driver-Android-v2.3-release.apk` |
+| **نسخه** | `2.3` (`versionCode: 11`) |
 | **اندروید مورد نیاز** | `7.0` به بالا (`minSdk 24`، `targetSdk 36`) |
 | **شناسه بسته** | `com.rsdrive.app` (نصب مستقیم روی نسخه‌های قبل) |
 | **زبان** | فارسی و انگلیسی |
 
-## مهم‌ترین اصلاحات و بهینه‌سازی‌های نسخه ۲.۲
+## رفع ریشه‌ای باگ سایه‌ها، گرافیک و افت FPS در نسخه ۲.۳
 
-- **رفع باگ پاک‌شدن تنظیمات در نصب جدید:** ذخیره پرچم‌های مهاجرت (`pacing60` / `v21Restore`) در نخستین اجرا تا تنظیمات گرافیکی و نرخ فریم انتخابی کاربر در اجرای دوم ریست نشود.
-- **حذف کش قدیمی بافت‌ها هنگام آپدیت APK:** محدودکردن `Cache-Control: immutable` به باندل‌های هش‌شده `assets/` و پاکسازی یک‌باره کش وب‌ویو هنگام تغییر `versionCode` تا بافت‌های قدیمی نسخه‌ی `v2.0` هرگز روی گوشی باقی نمانند.
-- **رفع دو باگ ظاهری مهم در رابط فارسی:** اصلاح جهت نوار پرشدن ولوم صدا در تب **صدا** (هماهنگ با دستگیره اسلایدر) و مرتب‌سازی ستون‌های منوی **توقف** در حالت افقی.
-- **پاکسازی کامل صفحه‌ی ذخیره‌ی عکس:** حذف ردیف معلق `IS_PENDING` در MediaStore اگر ذخیره‌ی عکس با خطا مواجه شود، و ایمن‌سازی `setPointerCapture` در چرخش دوربین گاراژ و حالت عکاسی.
-- **بهینه‌سازی‌های واقعی بدون افت کیفیت:**
-  - افزودن `png`، `webp` و `woff2` به `noCompress` (`~50.8 MB` خواندن مستقیم بدون فشرده‌گشایی و بدون افزایش حجم APK).
-  - حذف ۵ دستور `clear()` اضافی در هر فریم داخل پایپ‌لاین `Optics.finish()`.
-  - کش‌کردن عناصر DOM در HUD، کوتاه‌سازی به‌روزرسانی ۶۰ بار در ثانیه دکمه چراغ جلو، حذف `drop-shadow` سنگین سرعت‌سنج در لمسی و حذف تکرار تغییرات CSS در رویدادهای لمسی سریع.
-  - حذف تخصیص `Vector3` اضافی در `navigation.js` (~۱۲۰ آبجکت در هر بازترسیم نقشه)، `renderer.js` و `nature.js`.
-  - بهینه‌سازی شیدر آسمان و دریاچه (ثابت‌سازی `moonDir`، گارد `pow()` هاله خورشید/ماه و حذف فیلتر اضافه کوهستان در پاس‌های بازتاب).
-  - دسته‌بندی ۴تایی آپلود بافت‌ها هنگام بارگذاری اولیه.
+- **سایه‌های تک‌پاس و بدون درز روی موبایل:** حذف تقسیم ۲فریمی `scissorTest` روی `DepthTexture` و حذف تداخل دوبرابر `shadeDepth/shadeLast` روی اندروید؛ تثبیت اندازه اطلس سایه (`1536` در حالت `Auto` بدون بازتخصیص وسط رانندگی و با فیلتر سخت‌افزاری ۲-تپ)، افزودن `polygonOffset` به `shadowDepth` و `nature.depth` و تعیین صریح `highp sampler2DShadow` در `light.js` و `air.js` برای حذف خط‌وخط‌های acne و گلیچ دقت پایین روی درایورهای GLSL ES 3.0.
+- **حذف گلیچ بازتاب آسفالت خیس (`mirrorTex`):** خاموش‌کردن `reflectionCrop` (`scissorTest` روی `mirrorTex` دارای `generateMipmaps: true`) در موبایل تا ردیف‌های قدیمی و پاک‌نشده داخل mipmapها پخش نشوند.
+- **بازگرداندن `autoClear` استاندارد برای GPUهای TBDR:** حذف `r.autoClear = false` از `Optics.finish()` که روی Adreno و Mali باعث خواندن اضافه framebuffer از DRAM و آرتیفکت بعد از resize می‌شد، همراه با بی‌اعتبار کردن تاریخچه هنگام تغییر اندازه `localAir`.
+- **حذف ۸۷.۵٪ مکث‌های mipmap مکعب بازتاب (`cubeCam`):** خاموش‌کردن `generateMipmaps` روی آپدیت‌های تکی چهره مکعب و تولید mipmap فقط هنگام تکمیل چرخه یا `force` (۸ برابر کاهش `gl.generateMipmap(TEXTURE_CUBE_MAP)`!).
+- **پایداری نرخ فریم روی اندروید:** غیرفعال‌کردن `EXT_disjoint_timer_query_webgl2` ناپایدار در WebView، محدودکردن سقف upscale پس‌پردازش موبایل (`cap: 760000`، `maxRatio: 1.22`) تا گوشی‌های تحت فشار گرفتار بار post-processing نشوند و تنظیم صریح `View.LAYER_TYPE_NONE` روی WebView.
 
 ## نصب
 
-1. فایل **`RS-Driver-Android-v2.2-release.apk`** را دانلود کنید.
+1. فایل **`RS-Driver-Android-v2.3-release.apk`** را دانلود کنید.
 2. در صورت درخواست سیستم، اجازه‌ی **نصب برنامه‌های ناشناس** را فعال کنید.
 3. دکمه‌ی **نصب** را بزنید. *(به‌روزرسانی مستقیم روی نسخه‌ی قبلی)*
 

@@ -115,7 +115,7 @@ export function snapShadow(camera,width,height){
 }
 export const common=/*glsl*/`
 uniform vec3 sun, keyLight, bounce, mist, eyePos, playerPos, playerDir;
-uniform sampler2DShadow shadeDepth,shadeLast;
+uniform highp sampler2DShadow shadeDepth,shadeLast;
 uniform mat4 shadeLastVP;
 uniform float shadeHistory;
 uniform sampler2D fields;
@@ -140,7 +140,7 @@ vec3 aerial(vec3 col,vec3 p){
 vec3 ambientLight(vec3 n,vec3 p){
   return bounce*(.847+.306*n.y+.055*n.x)*mix(1.,.452,under);
 }
-float coverageAt(sampler2DShadow atlas,vec3 s){
+float coverageAt(highp sampler2DShadow atlas,vec3 s){
   float g=max(abs(s.x-.5),abs(s.y-.5));
   if(g>.50||s.z<0.||s.z>=1.)return 1.;
   if(passId>.5)return texture(atlas,s);

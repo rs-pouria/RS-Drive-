@@ -40,7 +40,7 @@ export function nextScale(current,plan,window,target=60,gpuMs=0){
 export class WorkTimer {
   constructor(gl){
     this.gl=gl
-    this.ext=gl.getExtension('EXT_disjoint_timer_query_webgl2')
+    this.ext=globalThis.AndroidBridge?null:gl.getExtension('EXT_disjoint_timer_query_webgl2')
     this.tick=0
     this.epoch=0
     this.samples=[]

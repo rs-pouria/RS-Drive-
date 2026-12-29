@@ -55,8 +55,8 @@ export function outputExtent(w,h,cssW,cssH,dpr,adaptive,handheld=false){
   if(!adaptive)return [w,h]
   // Hold a stable presentation size on a given display as the shading
   // grid changes. Never try to reconstruct more than 1.53x in one axis.
-  const cap=handheld?960000:1190000
-  const maxRatio=handheld?1.45:1.53
+  const cap=handheld?760000:1190000
+  const maxRatio=handheld?1.22:1.53
   const scale=Math.min(maxRatio,Math.sqrt(cap/(w*h)),dpr*cssW/w,dpr*cssH/h)
   if(scale<1.089)return [w,h]
   return [Math.round(w*scale),Math.round(h*scale)]
