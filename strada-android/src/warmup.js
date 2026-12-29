@@ -1,6 +1,5 @@
 import * as T from 'three'
 import {impactPrograms} from './damage.js'
-import {tr} from './i18n.js'
 
 // Queue a small number of programs per submission. WebGL separates the
 // variants for linear offscreen targets and the final sRGB presentation.
@@ -48,7 +47,9 @@ export async function warmDevice(g,progress,interior=false){
   // visible at the first corner. Include their hidden meshes nevertheless.
   main.push(scene,g.cockpit?.sunMap?.scene)
   if(g.materials?.stream)main.push(new T.Mesh(g.sky.geometry,g.materials.stream))
-  const programs=gatherPrograms([...main,resolve,isolate,scatter,air],seen)
+  const postMode=g.renderConfig?.mode||'full'
+  const postItems=postMode==='full'?[resolve,isolate,scatter,air]:[]
+  const programs=gatherPrograms([...main,...postItems],seen)
   // Override materials for the two shadow passes.
   const rock=g.nature.sets[5]
   if(rock){
@@ -64,12 +65,13 @@ export async function warmDevice(g,progress,interior=false){
     // A material can be compiled with several different vertex layouts.
     if(row.length===size||row.some(o=>o.material===item.material)||
        row.length&&item.material===g.impactPrograms?.[0]?.material){
-      jobs.push([row,g.mainTarget]);row=[]
+      jobs.push([row,postMode==='direct'?null:g.mainTarget]);row=[]
     }
     row.push(item)
   }
-  if(row.length)jobs.push([row,g.mainTarget])
-  jobs.push([[film],null])
+  if(row.length)jobs.push([row,postMode==='direct'?null:g.mainTarget])
+  if(postMode==='full')jobs.push([[film],null])
+  else if(postMode==='lite'&&g.optics.litePass)jobs.push([[g.optics.litePass],null])
   const textures=new Set()
   if(g.crashes?.wear?.image)textures.add(g.crashes.wear)
   for(const name of g.preloadMaps??[]){
@@ -126,7 +128,7 @@ export async function warmDevice(g,progress,interior=false){
       }
       for(const o of items)owner.delete(o.material)
       trace?.('queried',job)
-      step(2,tr('Preparing the light'))
+      step(2,'Preparing the light')
       await tick()
     }
   }
@@ -136,7 +138,7 @@ export async function warmDevice(g,progress,interior=false){
       if(r.getContext().isContextLost())throw Error('WebGL context unavailable')
       r.initTexture(texture)
       trace?.('uploaded',texture.name||texture.id)
-      step(1,tr('Preparing the light'))
+      step(1,'Preparing the light')
     }
   }
   await Promise.all([...Array.from({length:lanes},compile),upload()])

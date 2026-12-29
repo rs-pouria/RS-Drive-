@@ -39,37 +39,36 @@ export class HUD{
     const hud=this.root=$('hud')
     hud.innerHTML=`
       <div class="objective">
-        <aside id="standing" hidden><span>${tr('Position')}</span><div><strong id="rank">6</strong><small id="field">/ 6</small></div></aside>
+        <aside id="standing" hidden><span>`+tr('Position')+`</span><div><strong id="rank">6</strong><small id="field">/ 6</small></div></aside>
         <div class="routeUnit">
           <div class="objectiveTitle"><span id="place"></span><span class="trackRule"><i id="progress"></i></span></div>
-          <div class="nextLeg">`+waypoint+`<span id="next"></span><span id="remain">${lengthLabel(4000,false)}</span></div>
+          <div class="nextLeg">`+waypoint+`<span id="next"></span><span id="remain">4.0 km</span></div>
           <div id="partner" hidden></div>
           <div class="now" id="now" role="status"></div>
         </div>
       </div>
       <div class="corner">
         <aside id="timer" hidden>
-          <span id="discipline">${tr('Time trial')}</span><strong id="chrono">00:00.000</strong>
+          <span id="discipline">`+tr('Time trial')+`</span><strong id="chrono">00:00.000</strong>
           <small id="rival"></small><small id="penalty"></small>
         </aside>
         <div class="quick">
-          <button class="tapCamera" data-hold="back" aria-label="${tr('Hold for rear view')}">`+icon('rear',18)+`</button>
-          <button class="tapCamera" data-do="camera" aria-label="${tr('Change camera')}">`+icon('view',18)+`</button>
-          <button data-do="lights" id="lights" aria-label="${tr('Headlights')}" title="${tr('Headlights')} · L">`+icon('headlight',19)+`</button>
-          <button data-do="sound" id="sound" aria-label="${tr('Toggle audio')}" title="${tr('Toggle audio')} · M"></button>
+          <button class="tapCamera" data-hold="back" aria-label="`+tr('Hold for rear view')+`">`+icon('rear',18)+`</button>
+          <button class="tapCamera" data-do="camera" aria-label="`+tr('Change camera')+`">`+icon('view',18)+`</button>
+          <button data-do="sound" id="sound" aria-label="`+tr('Toggle audio')+`" title="`+tr('Toggle audio')+` · M"></button>
           <i></i>
-          <button data-do="pause" aria-label="${tr('Pause')}" title="${tr('Pause')} · Escape">`+icon('pause',18)+`</button>
+          <button data-do="pause" aria-label="`+tr('Pause')+`" title="`+tr('Pause')+` · Escape">`+icon('pause',18)+`</button>
         </div>
         <div id="fps" hidden></div>
       </div>
-      <div class="navigator"><canvas id="map" width="448" height="448" aria-label="${tr('Route ahead')}"></canvas></div>
+      <div class="navigator"><canvas id="map" width="448" height="448" aria-label="`+tr('Route ahead')+`"></canvas></div>
       <div class="instruments">
         `+dial()+`
         <span id="gear">1</span>
         <span id="speed">0</span>
         <svg id="speedFace" viewBox="-78 -36 156 72" fill="none" stroke="currentColor" stroke-width="5.66" stroke-linecap="butt" stroke-linejoin="round" aria-hidden="true"></svg>
         <span id="units">km/h</span>
-        <div class="assists"><span id="abs">ABS</span><span id="driveMode">${tr('Tour')}</span><span id="tcs">TCS</span></div>
+        <div class="assists"><span id="abs">ABS</span><span id="driveMode">Tour</span><span id="tcs">TCS</span></div>
       </div>
       <strong id="duoCount" hidden aria-live="polite"></strong>
       <button class="signal" id="signal" aria-live="polite" data-do="recover" hidden disabled></button>
@@ -82,8 +81,6 @@ export class HUD{
     this.isTouch=matchMedia('(pointer:coarse)')
     this.wideCabin=matchMedia('(min-aspect-ratio:4/3)')
     this.mapFrame=hud.querySelector('.navigator')
-    this.lastRpmStep=-1
-    this.lastProgress=''
     hud.querySelectorAll('button[data-do]').forEach(b=>b.onclick=()=>{onAction(b.dataset.do);b.blur()})
   }
   updatePrefs(p){
@@ -94,37 +91,12 @@ export class HUD{
     $('paddles').hidden=!p.gearbox
     setTouch(this.root,p)
     this.imperial=p.imperial
-    this.headlightMode=p.headlights??0
     this.compact=p.layout===1
     this.root.classList.toggle('compact',this.compact)
     this.root.querySelector('.instruments').hidden=p.camera===4
     this.dialVisible=p.camera!==4
-    this.current=-1;this.announce='';this.nextMap=0;this.lastRpmStep=-1;this.lastProgress=''
-    const standingLabel=this.root.querySelector('#standing span')
-    if(standingLabel)text(standingLabel,tr('Position'))
-    const backBtn=this.root.querySelector('[data-hold="back"]')
-    if(backBtn)attribute(backBtn,'aria-label',tr('Hold for rear view'))
-    const camBtn=this.root.querySelector('[data-do="camera"]')
-    if(camBtn)attribute(camBtn,'aria-label',tr('Change camera'))
-    const lightsBtn=$('lights')
-    if(lightsBtn){
-      attribute(lightsBtn,'aria-label',tr('Headlights'))
-      attribute(lightsBtn,'title',tr('Headlights')+' · L')
-      this.setLights(this.headlightMode===1||(this.headlightMode===0&&this.lightsLit))
-    }
-    attribute($('sound'),'aria-label',tr('Toggle audio'))
-    attribute($('sound'),'title',tr('Toggle audio')+' · M')
-    const pauseBtn=this.root.querySelector('[data-do="pause"]')
-    if(pauseBtn){attribute(pauseBtn,'aria-label',tr('Pause'));attribute(pauseBtn,'title',tr('Pause')+' · Escape')}
-    attribute($('map'),'aria-label',tr('Route ahead'))
-  }
-  setLights(lit){
-    this.lightsLit=!!lit
-    const el=$('lights')
-    if(!el)return
-    el.classList.toggle('lit',!!lit)
-    el.classList.toggle('manualOff',this.headlightMode===2)
-    el.setAttribute('aria-pressed',String(!!lit))
+    this.current=undefined
+    this.nextMap=0
   }
   peer(value){
     const partner=$('partner')
@@ -133,15 +105,14 @@ export class HUD{
     if(!value)$('duoCount').hidden=true
   }
   toast(value,seconds=2){
-    text($('now'),value)
+    text($('now'),tr(value))
     $('now').classList.add('in')
     this.showTime=performance.now()+seconds*1000
   }
   expire(now){
     if(this.showTime&&now>this.showTime){$('now').classList.remove('in');this.showTime=0}
   }
-  update(s,now,fps,lightsOn){
-    if(lightsOn!==undefined)this.setLights(lightsOn)
+  update(s,now,fps){
     const section=stageAt(s.d)
     const dest=Math.min(LENGTH,(section+1)*STAGE)
     const v=s.kmh*(this.imperial?.621371:1)
@@ -159,16 +130,12 @@ export class HUD{
     this.root.classList.toggle('rolling',s.started)
     this.expire(now)
     if(now>=this.nextMap){
-      // The Corsa and Falco show the route on their passenger-side
-      // display. Keep the HUD map on the classic car and on narrow views
-      // where the in-dash display is outside the camera's field of view.
       const onDash=!this.dialVisible&&s.carId!==2&&this.wideCabin.matches
       if(this.mapFrame.hidden!==onDash)this.mapFrame.hidden=onDash
       if(!this.compact&&!onDash)this.drawMap(s,dest)
       this.nextMap=now+(globalThis.AndroidBridge||this.isTouch.matches?84:48)
       text($('remain'),lengthLabel(dest-s.d,this.imperial))
-      const prog=clamp((s.d-section*STAGE)/STAGE,.01,1).toFixed(3)
-      if(prog!==this.lastProgress){this.lastProgress=prog;$('progress').style.transform='scaleX('+prog+')'}
+      $('progress').style.transform='scaleX('+clamp((s.d-section*STAGE)/STAGE,.01,1)+')'
       if(!$('fps').hidden)text($('fps'),fps>0?Math.round(fps)+' FPS':'— FPS')
     }
     if(racing){
@@ -177,7 +144,7 @@ export class HUD{
       text($('rank'),String(racing.place))
       text($('field'),'/ '+racing.total)
       $('rival').classList.toggle('ahead',first)
-      text($('rival'),s.started&&gap!=null?(tr(first?'Lead  ':'Next  '))+lengthLabel(gap,this.imperial):'')
+      text($('rival'),s.started&&gap!=null?(first?tr('Lead  '):tr('Next  '))+lengthLabel(gap,this.imperial):'')
       text($('penalty'),'')
     }else if(s.racing){
       text($('chrono'),timeStr(s.timing))
@@ -189,19 +156,14 @@ export class HUD{
     }
     if(this.redline!==s.maxRPM){
       this.redline=s.maxRPM
-      this.lastRpmStep=-1
       this.root.querySelector('.rpm').outerHTML=dial(s.maxRPM)
     }
     if(this.dialVisible){
       const rpm=clamp(s.rpm/(1000*Math.ceil(s.maxRPM/1000)),0,1)
       if(!this.compact){
-        const rpmStep=Math.round(rpm*240)
-        if(rpmStep!==this.lastRpmStep){
-          this.lastRpmStep=rpmStep
-          attribute($('needle'),'transform','rotate('+(startAngle+sweep*rpm).toFixed(1)+' 132 132)')
-          attribute($('rpmPath'),'stroke-dasharray',(rpm*100).toFixed(3)+' 100')
-          attribute($('rpmPath'),'stroke',s.rpm>.89*s.maxRPM?'#ff634a':'#fff')
-        }
+        attribute($('needle'),'transform','rotate('+(startAngle+sweep*rpm).toFixed(3)+' 132 132)')
+        attribute($('rpmPath'),'stroke-dasharray',(rpm*100).toFixed(4)+' 100')
+        attribute($('rpmPath'),'stroke',s.rpm>.89*s.maxRPM?'#ff634a':'#fff')
       }
       const n=Math.round(v)
       if(n!==this.lastSpeed){
@@ -213,7 +175,7 @@ export class HUD{
       text($('gear'),s.gear<0?'R':manual?'M'+s.gear:String(s.gear))
       $('gear').classList.toggle('sequential',manual)
       $('gear').classList.toggle('shiftReady',manual&&s.rpm>s.maxRPM*.92)
-      text($('driveMode'),s.autopilot?tr('Cruise'):tr(s.assist==='sport'?'Sport':'Tour'))
+      text($('driveMode'),tr(s.autopilot?'Cruise':s.assist))
       $('tcs').classList.toggle('active',s.tcs>.14)
       $('abs').classList.toggle('active',s.abs>.14)
     }
@@ -224,7 +186,7 @@ export class HUD{
     const touch=this.isTouch.matches
     const repair=!!(s.wrecked||tyre||mechanical&&!this.hot)
     const note=s.wrecked?tr('Recovering in '+Math.max(1,Math.ceil(timeToRepair(s)))+' s'):
-      tr(tyre)||(this.hot?tr('Brake temperature high'):mechanical?tr(s.engineDamage>.27?'Engine damage':'Wheel damage'):'')
+      tr(tyre||(this.hot?'Brake temperature high':mechanical?(s.engineDamage>.27?'Engine damage':'Wheel damage'):''))
     let mask=s.ride?.burstMask||0
     if(note)for(let i=0;i<4;i++)if(s.tyreDamage?.[i]>.38||s.ride?.wheels[i]?.pressure<.81)mask|=1<<i
     const burst=s.ride?.burstMask||0
@@ -237,7 +199,7 @@ export class HUD{
       if(!note){el.textContent='';el.removeAttribute('aria-label');return}
       // Only fixed HUD copy and locally computed numerical values are drawn.
       const mark=mask?axleDiagram(mask,burst):icon(this.hot&&!repair?'brake':'car',22)
-      const hint=tr(touch?'Tap to repair':'Press R to repair')
+      const hint=touch?'Tap to repair':'Press R to repair'
       el.setAttribute('aria-label',note+(repair?'. '+hint:''))
       el.classList.toggle('severe',!!burst||s.wrecked)
       el.innerHTML=mark+'<span><b>'+note+'</b>'+(repair?'<small>'+hint+'</small>':'')+'</span>'

@@ -218,9 +218,8 @@ export class AudioDirector{
     glass.type='highshelf'
     glass.frequency.value=1270
     glass.connect(this.world)
-    this.effects=bus(ac,glass,1)
-    this.room=new Reflections(ac,this.world,this.fx)
-    this.cues=new AcousticCues(ac,this.effects,this.menu)
+    this.room=this.prefs.lowAudio?null:new Reflections(ac,this.world,this.fx)
+    this.cues=new AcousticCues(ac,glass,this.menu)
   }
   async installMotor(){
     const ac=this.ac
@@ -271,20 +270,12 @@ export class AudioDirector{
     this.motorActive=undefined
     this.syncMotor()
   }
-  syncLevels(){
-    const engine=this.prefs.engine??.8,sfx=this.prefs.sfx??.8
-    const msg={type:'levels',engine,sfx}
-    this.motor?.port.postMessage(msg)
-    this.simple?.set(msg)
-  }
   syncMotor(){
-    const engine=this.prefs.engine??.8,sfx=this.prefs.sfx??.8
-    const active=!this.asleep&&!this.pause&&!this.prefs.muted&&(engine>0||sfx>0)
+    const active=!this.asleep&&!this.pause&&!this.prefs.muted&&this.prefs.sfx>0
     if(this.motorActive===active)return
     this.motorActive=active
     // The car may have driven into another weather zone while muted.
     // Resume from the current state without replaying a wiper stop.
-    this.syncLevels()
     if(active&&(this.motor||this.simple)){
       const current=this.sonic.packet.slice()
       current[40]=0
@@ -305,15 +296,12 @@ export class AudioDirector{
   apply(){
     if(!this.ac)return
     const t=this.ac.currentTime,p=this.prefs
-    const engine=p.engine??.8,sfx=p.sfx??.8
     move(this.mix.gain,p.muted?0:.804,t,.032)
-    move(this.fx.gain,this.pause?0:1.04,t,.027)
-    move(this.effects.gain,sfx,t,.027)
+    move(this.fx.gain,(this.pause?0:1.04)*p.sfx,t,.027)
     move(this.score.gain,p.music*(this.pause?.543:.492),t,.183)
-    move(this.menu.gain,sfx*.691,t,.025)
+    move(this.menu.gain,p.sfx*.691,t,.025)
     this.perspective(this.cutaway?1:p.camera)
-    if(p.muted||!sfx)this.cues.clear(true)
-    this.syncLevels()
+    if(p.muted||!p.sfx)this.cues.clear(true)
     this.syncMotor()
     this.musicPlay()
   }
@@ -403,11 +391,10 @@ export class AudioDirector{
     const packet=state.sample(s,camera)
     if(!this.motorActive||this.ac.state!=='running')return
     this.perspective(camera)
+    this.cues.tailSpeed(this.cutaway?impactRate(s):1)
     this.motor?.port.postMessage(packet)
     this.simple?.set(packet)
-    if(!this.prefs.sfx)return
-    this.cues.tailSpeed(this.cutaway?impactRate(s):1)
-    this.room.update(state,this.ac.currentTime)
+    this.room?.update(state,this.ac.currentTime)
     this.cues.positionBell(s)
     if(this.cues.flock)this.cues.locate(this.cues.flock,s)
     state.sites.rollers(before,s.time,this.cues)

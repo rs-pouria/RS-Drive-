@@ -55,9 +55,9 @@ const fragment=/*glsl*/`
     vec3 c=mix(canopy,stone,rock);
     c*=ambient+direct;
     c*=mix(.221+cover.r*1.33+small.r*.414,.711+.264*detail.a,rock);
-    c+=vec3(.264,.229,.075)*smoothstep(.648,.919,cover.r)*cover.b*(1.-rock)*(1.-.85*nightfall);
+    c+=vec3(.264,.229,.075)*smoothstep(.648,.919,cover.r)*cover.b*(1.-rock);
     float shore=1.-smoothstep(.02,1.237,P.y+.9*detail.r);
-    return mix(c,vec3(.419,.411,.351)*(.73+.375*detail.a)*(1.-.82*nightfall),shore);
+    return mix(c,vec3(.419,.411,.351)*(.73+.375*detail.a),shore);
   }
   vec3 paint(vec3 n,int id,vec3 dir,float dist){
     vec3 c=base;
@@ -75,7 +75,7 @@ const fragment=/*glsl*/`
     }
     if(id==3)c*=.776+.314*max(n.y,0.);
     if(id==7)c+=vec3(1.,.61,.292)*(1.+dusk);
-    if(id==5)c+=vec3(.25,.242,.204)*sunShaft(dir)*(1.-nightfall);
+    if(id==5)c+=vec3(.25,.242,.204)*sunShaft(dir);
     return c;
   }
   void main(){
@@ -97,11 +97,10 @@ const fragment=/*glsl*/`
       c=tree.rgb*(.619+.437*base.b)*bounce*mix(.44,1.47,base.g);
     }else if(id==9)c=slopes(n,P)*(base*2.);
     else c=id==0?slopes(n,P):paint(facen,id,dir,dist);
-    float peak=sunShaft(dir)*(1.-nightfall);
+    float peak=sunShaft(dir);
     float low=1.-smoothstep(20.,342.,P.y);
     float haze=1.-exp(-dist*(.000163+.000045*low+.000031*peak));
     vec3 misty=mix(vec3(.45,.658,.788),vec3(.646,.431,.402),dusk)+vec3(.152,.109,.081)*peak;
-    misty=mix(misty,mist*1.12,nightfall);
     float fog=texture2D(fields,P.zy*vec2(.000917,.00286)+vec2(.783+clock/2048.,0.)).y;
     float rising=smoothstep(.452,.799,fog)*.374*exp(-abs(P.y-118.)*.0124)*smoothstep(311.,1757.,dist);
     vec3 outColor=mix(c,misty,haze+rising*(1.-haze));
@@ -165,9 +164,10 @@ export function reflectionBudget(d,view,around){
   const close=!!ranges(d,bridges,108)
   const crossings=close||!!ranges(d,bridges,526)
   const level=view?.probe??256
-  const width=level>420?1056:level>340?884:level>285?736:level<=96?256:level<224?392:524
+  const width=level>420?1056:level>340?884:level>285?736:level<=128?256:level<224?392:524
   const height=Math.round(width*.51)
-  return {crossings,width,height,threshold:close?(around?1.69:12.96):crossings?121:351}
+  const mult=level<=192?2.2:1
+  return {crossings,width,height,threshold:(close?(around?1.69:12.96):crossings?121:351)*mult}
 }
 
 class Basin{
@@ -205,8 +205,7 @@ class Basin{
     const q=reflectionBudget(u.odometer.value,view,all)
     const resize=q.width!==this.target.width||q.height!==this.target.height
     const fovChanged=Math.abs(c.fov-camera.fov-14)>1.52||Math.abs(c.aspect-camera.aspect)>.021
-    const loose=!view?.scale||view?.lite
-    if(!force&&!resize&&!fovChanged&&this.drawSpans===q.crossings&&delta<q.threshold*(view?.lite?4:loose?2.5:1)&&similarity>(view?.lite?.988:loose?.994:.9987))return
+    if(!force&&!resize&&!fovChanged&&this.drawSpans===q.crossings&&delta<q.threshold&&similarity>.9987)return
     if(resize)this.target.setSize(q.width,q.height)
     this.drawSpans=q.crossings
     this.q.copy(camera.quaternion);this.lastPos.copy(eye)

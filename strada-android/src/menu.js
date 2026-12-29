@@ -12,17 +12,17 @@ import {lineup,colours} from './motor.js'
 import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
-import {tr,isFa} from './i18n.js'
+import {tr} from './i18n.js'
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+tr(label)+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
-const adjust=(id,label,right,pic)=>row(id,label,pic,icon('left',14)+right+icon('arrow',14))
+const adjust=(id,label,right,pic)=>row(id,label,pic,icon('left',14)+tr(right)+icon('arrow',14))
 const hints=(...list)=>'<div class="hints">'+list.map(([id,label,key])=>'<button data-action="'+id+'"><kbd>'+key+'</kbd>'+tr(label)+'</button>').join('')+'</div>'
-const stats=list=>'<div class="dataRows">'+list.map(([label,val])=>'<div><span>'+tr(label)+'</span><b>'+val+'</b></div>').join('')+'</div>'
+const stats=list=>'<div class="dataRows">'+list.map(([label,val])=>'<div><span>'+tr(label)+'</span><b>'+tr(val)+'</b></div>').join('')+'</div>'
 const labels={
   ...touchLabels,
   layout:['Full','Minimal'],difficulty:difficultyNames,
   quality:qualityNames,frameLimit:['60 FPS','30 FPS','Display'],
-  sky:['Journey','Afternoon','Sunset','Night','Day / Night'],headlights:['Auto','On','Off'],weather:weatherNames,
+  sky:['Journey','Afternoon','Sunset'],weather:weatherNames,
   camera:['Chase','Wide','Hood','Bumper','Cockpit'],
   track:tracks,assist:['Tour','Sport'],gearbox:['Automatic','Paddles'],rival:['Auto','Pace car','Off'],
   lang:['فارسی','English']
@@ -114,7 +114,7 @@ export class Menu {
     this.root.addEventListener('pointerdown',e=>{
       if(!canDrag()||e.target.closest('button,.panel,.hints'))return
       if(!this.gesture.start(e.pointerId,e.clientX,e.clientY))return
-      this.root.setPointerCapture(e.pointerId)
+      try{this.root.setPointerCapture(e.pointerId)}catch{}
       this.root.classList.add('dragging')
     })
     this.root.addEventListener('pointermove',e=>{
@@ -223,7 +223,7 @@ export class Menu {
       footer=done?'':backHint
     }
     if(this.page==='controls'){
-      const keys=[['Accelerate',['W','↑']],['Brake / Reverse',['S','↓']],['Steer',['A','D','←','→']],['Handbrake',['Space']],['Paddles down / up',['Z','X']],['Recover & repair',['R']],['Camera',['C']],['Headlights',['L']],['Look left / right',['Q','E']],['Look back',['B']],['Cruise',['V']],['Photo mode',['P']],['Toggle HUD',['H']],['Sound / Next song',['M','N']],['Fullscreen',['F']],['Pause',['Esc']]]
+      const keys=[['Accelerate',['W','↑']],['Brake / Reverse',['S','↓']],['Steer',['A','D','←','→']],['Handbrake',['Space']],['Paddles down / up',['Z','X']],['Recover & repair',['R']],['Camera',['C']],['Look left / right',['Q','E']],['Look back',['B']],['Cruise',['V']],['Photo mode',['P']],['Toggle HUD',['H']],['Sound / Next song',['M','N']],['Fullscreen',['F']],['Pause',['Esc']]]
       body='<div class="stack">'+stats(keys.map(([name,keys])=>[name,keys.map(v=>'<kbd>'+v+'</kbd>').join('')]))+'<div class="detail">'+tr('Controller · Left stick to steer. Triggers for throttle and brake. Right stick to look around or pull it down to look back. LB and RB shift in Paddles mode. A for the handbrake, Y for camera, X for recovery and Menu to pause. In Photo mode, press C to cycle through three exterior views and four cabin views. Use F and G or LB and RB for aperture and focus.')+'</div></div>'
       if(matchMedia('(pointer:coarse)').matches){
         const sliding=p.steering===0
@@ -243,9 +243,9 @@ export class Menu {
     }
     if(this.page==='garage'){
       const paint=p.paints[s.carId]
-      body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.year+'</div><div class="subhead">'+tr(car.name)+'</div><div class="detail">'+tr(car.type)+'</div>'+
-       stats([['Power',car.power+(isFa()?' اسب بخار':' hp')],['Curb weight',car.weight.toLocaleString('en-US')+(isFa()?' کیلوگرم':' kg')],['Top speed',Math.round(car.speed*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
-       '<div class="kicker">'+tr(colours[paint][0])+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+tr(label)+'" title="'+tr(label)+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
+      body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.year+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
+       stats([['Power',car.power+' hp'],['Curb weight',car.weight.toLocaleString('en-US')+' kg'],['Top speed',Math.round(car.speed*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
+       '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
        lineup.map((v,i)=>row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):'')).join('')+
        row('workshop','Customise','tune',icon('arrow',15))+'</div>'
       footer=hints(['decrease','Paint','←'],['increase','Paint','→'],['front','Rotate','C'],['back','Done','Esc'])
@@ -253,39 +253,39 @@ export class Menu {
     if(this.page==='workshop'){
       const paint=p.paints[s.carId]
       const order=p.designs[s.carId]
-      body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+tr(car.name)+'</div><div class="subhead">'+tr(colours[paint][0])+(order[0]===2?' &nbsp; Nº '+raceNumbers[s.carId]:'')+'</div>'+
-        '<div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+tr(label)+'" title="'+tr(label)+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
-        adjust('repaint','Colour',tr(colours[paint][0]))+
-        designOptions.map((choices,i)=>adjust('order-'+i,i===1&&isFa()?'Surface finish':['Livery','Finish','Wheels'][i],tr(choices[order[i]]))).join('')+
+      body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.name+'</div><div class="subhead">'+colours[paint][0]+(order[0]===2?' &nbsp; Nº '+raceNumbers[s.carId]:'')+'</div>'+
+        '<div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
+        adjust('repaint','Colour',colours[paint][0])+
+        designOptions.map((choices,i)=>adjust('order-'+i,['Livery','Finish','Wheels'][i],choices[order[i]])).join('')+
         row('factory','Restore original','restart')+'</div>'
       footer=hints(['decrease','Prev','←'],['increase','Next','→'],['front','Rotate','C'],['back','Done','Esc'])
     }
     if(this.page==='route'){
-      body='<div class="stack"><div class="kicker">'+tr('Passo Sera')+' &nbsp; / &nbsp; '+km(24)+'</div><canvas id="routeMap" width="932" height="224"></canvas>'+bookmark+
+      body='<div class="stack"><div class="kicker">Passo Sera &nbsp; / &nbsp; '+km(24)+'</div><canvas id="routeMap" width="932" height="224"></canvas>'+bookmark+
        (event?'':row('lookouts','Scenic starts','view',icon('arrow',15)))+
        sections.map((v,i)=>row('sector-'+i,v.name,'#0'+(i+1),km(i*4))).join('')+
-       '<p class="detail">'+tr(event?'Finish or leave the event to start from a different section.':'Choose a section to start a new drive there.')+'</p></div>'
+       '<p class="detail">'+(event?'Finish or leave the event to start from a different section.':'Choose a section to start a new drive there.')+'</p></div>'
       footer=backHint
     }
     if(this.page==='lookouts'){
-      body='<div class="stack"><div class="kicker">'+tr('Passo Sera')+' &nbsp; / &nbsp; '+km(24)+'</div>'+
+      body='<div class="stack"><div class="kicker">Passo Sera &nbsp; / &nbsp; '+km(24)+'</div>'+
         lookouts.map(({d,name},i)=>row('site-'+i,name,'#'+String(i+1).padStart(2,'0'),km(d/1000))).join('')+'</div>'
       footer=backHint
     }
     if(this.page==='viewpoint'){
       const site=lookouts[this.site]
-      body='<div class="stack"><div class="kicker">'+tr(site.section)+' &nbsp; / &nbsp; '+km(site.d/1000)+'</div><div class="subhead">'+tr(site.name)+'</div>'+
-        '<div class="detail">'+tr(site.description)+'</div><br>'+row('siteNow','Start drive','resume')+row('back','Back','left')+'</div>'
+      body='<div class="stack"><div class="kicker">'+site.section+' &nbsp; / &nbsp; '+km(site.d/1000)+'</div><div class="subhead">'+site.name+'</div>'+
+        '<div class="detail">'+site.description+'</div><br>'+row('siteNow','Start drive','resume')+row('back','Back','left')+'</div>'
       footer=backHint
     }
     if(this.page==='race'){
-      body='<div class="stack"><div class="kicker">'+tr('Passo Sera')+' &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">'+tr('Six cars to '+finishName)+'</div>'+
-        '<div class="detail">'+tr('Start on throttle. The first car across the line wins. Watch for wet braking zones and slower cars in the tunnels.')+'</div>'+
-        raceTable(s,p)+row('raceNow','Start race','chequers')+adjust('set-difficulty','Difficulty',tr(difficultyNames[p.difficulty]))+row('back','Back','left')+'</div>'
+      body='<div class="stack"><div class="kicker">Passo Sera &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">Six cars to '+finishName+'</div>'+
+        '<div class="detail">Start on throttle. The first car across the line wins. Watch for wet braking zones and slower cars in the tunnels.</div>'+
+        raceTable(s,p)+row('raceNow','Start race','chequers')+adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty])+row('back','Back','left')+'</div>'
       footer=backHint
     }
     if(this.page==='standings'){
-      body='<div class="stack"><div class="kicker">'+tr(difficultyNames[s.race.difficulty])+' &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">'+(s.finished?raceResult(s):timeStr(s.timing))+'</div>'+
+      body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">'+(s.finished?raceResult(s):timeStr(s.timing))+'</div>'+
         raceTable(s,p)+row('back','Back','left')+'</div>'
       footer=backHint
     }
@@ -300,36 +300,36 @@ export class Menu {
       }[this.page]
       const line=this.app.trial.target(p.rival)
       const rival=line===this.app.trial.best&&line?'Best ghost':line?(p.rival===0?'Auto':'Pace car'):'Off'
-      body='<div class="stack"><div class="subhead">'+tr(message[0])+'</div><div class="detail">'+tr(message[1])+'</div>'+
+      body='<div class="stack"><div class="subhead">'+message[0]+'</div><div class="detail">'+message[1]+'</div>'+
         (this.page==='trial'?stats([['Personal best',p.best?timeStr(p.best):'—']]):'<br>')+
-        row(message[3],message[2],'resume')+(this.page==='trial'?adjust('set-rival','Rival',tr(rival)+(line?' · '+timeStr(line.duration):'')):'')+row('back','Back','left')+'</div>'
+        row(message[3],message[2],'resume')+(this.page==='trial'?adjust('set-rival','Rival',rival+(line?' · '+timeStr(line.duration):'')):'')+row('back','Back','left')+'</div>'
       footer=backHint
     }
     if(this.page==='splits'){
-      body='<div class="stack"><div class="kicker">'+tr(s.competing?'Road race':s.racing?'Time trial':'Free drive')+' &nbsp; / &nbsp; '+tr(car.name)+'</div>'+
+      body='<div class="stack"><div class="kicker">'+(s.competing?'Road race':s.racing?'Time trial':'Free drive')+' &nbsp; / &nbsp; '+car.name+'</div>'+
         this.app.sectors.table(s,this.app.trial,p)+row('back','Back','left')+'</div>'
       footer=backHint
     }
     if(this.page==='finish'&&s.competing){
       const h=s.race.place===1?'Winner':s.race.place+' of '+s.race.total
       labelsMap.finish=h
-      body='<div class="stack"><div class="kicker">'+tr(difficultyNames[s.race.difficulty])+' &nbsp; / &nbsp; '+tr(finishName)+' &nbsp; / &nbsp; '+km(24)+'</div>'+
+      body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; '+finishName+' &nbsp; / &nbsp; '+km(24)+'</div>'+
         '<div class="subhead">'+timeStr(s.timing)+(s.race.place>1?' &nbsp; <small>+'+s.race.leaderGapTime.toFixed(3)+' s</small>':'')+'</div>'+
         raceTable(s,p)+row('restartNow','Race again','restart')+times+row('freeNow','Free drive','road')+row('photo','Photo mode','photo')+'</div>'
       footer=hints(['select','Select','Enter'])
     }else if(this.page==='finish'){
-      body='<div class="stack"><div class="kicker">'+tr(s.racing?(this.app.record?'New personal best':'Time trial'):'Drive complete')+'</div><div class="subhead">'+tr(finishName)+'</div>'+
+      body='<div class="stack"><div class="kicker">'+(s.racing?(this.app.record?'New personal best':'Time trial'):'Drive complete')+'</div><div class="subhead">'+finishName+'</div>'+
         stats([['Distance',km((LENGTH-s.entry)/1000)],['Time',timeStr(s.timing)],['Peak speed',Math.round(s.peak*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')],s.racing?['Penalties','+'+s.penalty+' s']:['Overtakes',String(s.passes)]])+
         row('restartNow',s.racing?'Retry trial':'Drive again','restart')+times+(s.racing?row('freeNow','Free drive','road'):row('trialNow','Time trial','timer'))+row('photo','Photo mode','photo')+(s.racing?'':row('route','Route map','pin'))+'</div>'
       footer=hints(['select','Select','Enter'])
     }
     if(this.page==='photo'){
       const seated=!!this.orbit.seat
-      const title=tr(photoLabels[this.photoIndex])+' · '+tr(seated?'Drag to look around':'Drag to orbit')
+      const title=tr(photoLabels[this.photoIndex])+(seated?' · '+tr('Drag to look around'):' · '+tr('Drag to orbit'))
       const focus=seated?cabinFocus:focusLabels
       this.root.innerHTML='<div class="tip">'+title+' &nbsp; · &nbsp; '+tr('Scroll or pinch to zoom')+'</div>'+
-        '<div class="focusRing"><button data-action="aperture" aria-label="'+tr('Aperture')+'" title="'+tr('Aperture (F)')+'">'+icon('iris',18)+tr(apertures[this.orbit.aperture])+'</button>'+
-        (this.orbit.aperture?'<button data-action="focus" aria-label="'+tr('Focus distance')+'" title="'+tr('Focus distance (G)')+'">'+icon('view',17)+tr(focus[this.orbit.focus])+'</button>':'')+'</div><div class="hints">'+
+        '<div class="focusRing"><button data-action="aperture" aria-label="'+tr('Aperture')+'" title="'+tr('Aperture')+' (F)">'+icon('iris',18)+apertures[this.orbit.aperture]+'</button>'+
+        (this.orbit.aperture?'<button data-action="focus" aria-label="'+tr('Focus distance')+'" title="'+tr('Focus distance')+' (G)">'+icon('view',17)+tr(focus[this.orbit.focus])+'</button>':'')+'</div><div class="hints">'+
         ['front','set-sky','download','back'].map((a,i)=>'<button data-action="'+a+'">'+icon(['view','sun','save','close'][i])+' '+tr(['Camera','Light','Save photo','Exit'][i])+'</button>').join('')+'</div>'
     }else{
       const meta=tr(car.name)+'<i></i><span class="dim">'+km(s.d/1000)+'</span>'
@@ -338,8 +338,6 @@ export class Menu {
     if(this.page==='lobby')this.app.duo.bind()
     if(this.page==='route')drawRoute(s,p.imperial,mark)
     this.items=Array.from(this.root.querySelectorAll('.row'))
-    // Keep headings visible on short screens when opening a page. Otherwise
-    // scrolling the first action into view skips the brief above a race grid.
     this.highlight(this.index,false,this.index!==0)
   }
   highlight(i,notify=true,scroll=true){
@@ -456,16 +454,18 @@ export class Menu {
       if(lockReason(app,key))return
       if(event&&(key==='traffic'||key==='cinematic'||key==='difficulty')||s.competing&&key==='rival')return
       if(key==='fullscreen'){await app.fullscreen()}
-      else if(key==='engine'||key==='sfx'||key==='music'){
+      else if(key==='sfx'||key==='music'){
         p[key]=clamp(Math.round(100*p[key]+step*5),0,100)/100
         p.muted=false
       }else if(labels[key]){
         const n=labels[key].length
         p[key]=(p[key]+step+n)%n
         if(key==='track'){app.audio.switchTrack(p.track);p.muted=false;if(!p.music)p.music=.35}
+        if(key==='quality'&&p[key]>=3&&p.ultraLite)p.ultraLite=false
       }else if(key==='cinematic'){
         if(!event&&!app.reducedMotion.matches)p.cinematic=!p.cinematic
       }else if(key!=='traffic'||!event)p[key]=!p[key]
+      if(key==='ultraLite'&&p.ultraLite&&p.quality>=3)p.quality=1
       app.applyPrefs()
       this.build();app.audio.cue('tap');return
     }

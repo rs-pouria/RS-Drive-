@@ -261,7 +261,7 @@ export class Duo{
       this.refresh(true);$('inviteUrl')?.select();return
     }
     if(name==='share'&&this.waiting){
-      try{await navigator.share({title:'RS Driver · Private drive',url:this.invitation})}
+      try{await navigator.share({title:'Strada · Private drive',url:this.invitation})}
       catch(e){if(e.name!=='AbortError')return this.act('copy')}
       return
     }

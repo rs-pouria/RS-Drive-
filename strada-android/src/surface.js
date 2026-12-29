@@ -38,7 +38,7 @@ varying vec2 coord;
 varying vec3 paint;
 `
 const glint=/*glsl*/`
-uniform float timedRun,activeCars;
+uniform float timedRun;
 uniform vec4 cars[6];
 uniform vec4 lampOutput[7];
 uniform vec3 axes[6];
@@ -63,10 +63,8 @@ vec3 localLight(vec3 w,vec3 p,vec3 axis,float brake,float lamps,float grain,vec4
   float fall=exp(-abs(q.y+2.25)*1.46);
   float streak=exp(-abs(q.y+2.644)*.596-rr*rr*23.42);
   vec3 tail=vec3(1.,.049,.021)*(fall*exp(-rr*rr*4.)+.39*streak)*(.187+.591*brake);
-  vec3 head=vec3(.98,.95,.86)*((.088*(1.-nightfall)+.56*lamps)+1.45*nightfall*lamps);
-  float nearPool=smoothstep(1.05,3.2,q.y)*(1.-smoothstep(6.,40.,q.y))*exp(-rr*rr/(.26+q.y*q.y*.032));
-  float highBeam=smoothstep(4.,15.,q.y)*(1.-smoothstep(24.,98.,q.y))*exp(-d*d/(1.8+q.y*q.y*.052));
-  float cone=nearPool+.62*nightfall*highBeam;
+  vec3 head=vec3(1.,.943,.788)*(.088+.56*lamps);
+  float cone=smoothstep(1.1,3.8,q.y)*(1.-smoothstep(5.,34.,q.y))*exp(-rr*rr/(.27+q.y*q.y*.037));
   // Light from the far lamp fades into each cone as the beams overlap.
   float overlap=.215+.134*max(0.,q.y);
   float project=smoothstep(-overlap,overlap,q.x);
@@ -76,7 +74,7 @@ vec3 localLight(vec3 w,vec3 p,vec3 axis,float brake,float lamps,float grain,vec4
 const roadFrag=/*glsl*/`
 uniform sampler2D chip,weather,mirrorMap;
 uniform mat4 mirrorVP;
-uniform float damp,rain,mirrorMips;
+uniform float damp,rain,mirrorMips,mirrorActive;
 // Expanding capillary waves in the standing water, measured in metres.
 // Cells carry independent phases and move the epicentre on every stroke.
 vec2 rings(vec2 p,float t){
@@ -134,7 +132,7 @@ void main(){
   float puddle=smoothstep(.643,.783,water+.029*rain)*wet;
   float moisture=wet*sat(.28+water*.56+fine*.06+laneWear*.035);
   float rough=sat(.643-.31*moisture-.321*puddle);
-  float shading=inside>=.999?0.:staticShadow(P+norm*.046+sun*.036)*(1.-inside);
+  float shading=staticShadow(P+norm*.046+sun*.036)*(1.-inside);
   float shadow=shading*shading;
   vec3 amb=bounce*(.847+.306*norm.y+.055*norm.x)*mix(1.,.377,inside);
   float lampPhase=.5-.5*cos(d*.7853981634);
@@ -204,36 +202,34 @@ void main(){
     vec3 q=crashLight.xyz-P;
     artificial+=vec3(1.,.317,.059)*crashLight.w*.63/(.31+dot(q,q));
   }
-  float trafficLamps=max(inside,max(lampsOn,max(nightfall,max(dusk*.62,rainCloud*.895))));
-  int carLimit=int(activeCars+.5);
   for(int i=0;i<6;i++){
-    if(i>=carLimit)break;
     vec4 car=cars[i];
     vec3 dp=car.xyz-P;
     if(dot(dp,dp)<1089.){
       float a;
-      artificial+=localLight(P,car.xyz,axes[i],car.w,trafficLamps,grain,lampOutput[i+1],a);
+      artificial+=localLight(P,car.xyz,axes[i],car.w,max(inside,lampsOn),grain,lampOutput[i+1],a);
       ao*=a;
     }
   }
   vec2 bump=(rock.rg-.5)*.87+(grit.rg-.5)*.36+(top.br-.5)*.21;
-  if(rain>.025&&inside<.88&&dist<(mirrorMips>.5?24.:12.)&&puddle>.02){
+  float rippleMax=mirrorActive>.5?24.:12.;
+  if(rain>.025&&inside<.88&&dist<rippleMax&&puddle>.02){
     vec2 pulses=rings(uv*1.911,clock*2.37)+rings(uv*2.746-.318,clock*3.13)*.759;
-    float strength=rain*puddle*(1.-inside)*(1.-smoothstep(6.,mirrorMips>.5?24.:12.,dist));
+    float strength=rain*puddle*(1.-inside)*(1.-smoothstep(rippleMax*.25,rippleMax,dist));
     bump+=pulses*strength*.783;
     artificial+=vec3(.247,.279,.326)*abs(pulses.x+pulses.y)*strength;
   }
   vec3 nr=normalize(norm+vec3(bump.x,0.,bump.y)*(.273-.208*puddle));
+  vec3 halfWay=normalize(v+sun);
+  float nH=sat(dot(nr,halfWay));
+  float fres=pow(1.-sat(dot(norm,v)),3.16);
   vec3 env=vec3(0.);
-  float reflectivity=0.;
-  if(damp>.001){
-    float fres=pow(1.-sat(dot(norm,v)),3.16);
+  float valid=0.;
+  if(mirrorActive>.5){
     vec4 clip=mirrorVP*vec4(P,1.);
     vec2 uvRefl=clip.xy/clip.w*.5+.5;
     float lod=0.;
     if(mirrorMips>.5){
-      // Measure the clean footprint. Derivatives of noisy normals otherwise
-      // select abrupt, very coarse mip levels within a single glassy puddle.
       vec2 texels=uvRefl*vec2(textureSize(mirrorMap,0));
       vec2 du=dFdx(texels),dv=dFdy(texels);
       float footprint=.5*log2(max(1.,max(dot(du,du),dot(dv,dv))));
@@ -243,18 +239,21 @@ void main(){
     vec2 ripples=(top.rb-.5)*.0035+(grit.rg-.5)*.0011;
     uvRefl+=(bump*distortion+ripples*puddle)*vec2(.694,1.278);
     env=textureLod(mirrorMap,clamp(uvRefl,.002,.998),lod).rgb;
-    float valid=smoothstep(0.,.04,min(min(uvRefl.x,uvRefl.y),min(1.-uvRefl.x,1.-uvRefl.y)));
-    reflectivity=((.033+fres*.316)*moisture+(.31+.36*fres)*puddle+.036*fres)*(1.-lines*.34)*smoothstep(0.,.135,damp)*valid*(1.-.61*shoulder)*(1.-smoothstep(75.,201.,dist));
+    valid=smoothstep(0.,.04,min(min(uvRefl.x,uvRefl.y),min(1.-uvRefl.x,1.-uvRefl.y)));
+  }else{
+    env=fogTint(reflect(-v,nr));
+    valid=1.;
   }
+  float reflectivity=(.033+fres*.316)*moisture+(.31+.36*fres)*puddle+.036*fres;
+  reflectivity*=(1.-lines*.34)*smoothstep(0.,.135,damp);
+  reflectivity*=valid*(1.-.61*shoulder)*(1.-smoothstep(75.,201.,dist));
+  if(mirrorActive<.5)reflectivity*=.62;
   vec3 c=base*(amb+sunColor*shadow+artificial*.84)*occlusion;
-  if(reflectivity>.0001)c=mix(c,env,reflectivity);
-  if(shading>.0001){
-    float nH=sat(dot(nr,normalize(v+sun)));
-    float spec=.107*pow(nH,53.)+(moisture>.0001?moisture*.287*pow(nH,284.):0.)+(puddle>.0001?puddle*1.91*pow(nH,1441.):0.);
-    float quartz=smoothstep(.601,.891,rock.b+.204*grit.b-.163*wear);
-    float sparkle=pow(nH,114.)*quartz*(1.-.86*puddle);
-    c+=keyLight*(spec+.267*sparkle)*shading;
-  }
+  c=mix(c,env,reflectivity);
+  float spec=.107*pow(nH,53.)+moisture*.287*pow(nH,284.)+puddle*1.91*pow(nH,1441.);
+  float quartz=smoothstep(.601,.891,rock.b+.204*grit.b-.163*wear);
+  float sparkle=pow(nH,114.)*quartz*(1.-.86*puddle);
+  c+=keyLight*(spec+.267*sparkle)*shading;
   if(inside>.01){
     // Reflected area lights stretch across damp, banked concrete.
     vec3 R=reflect(-v,nr);
@@ -273,7 +272,7 @@ void main(){
 }`
 const groundFrag=forestGLSL+soilGLSL+alpineSurface+/*glsl*/`
 uniform sampler2D schist,chip,slate;
-uniform float damp,lampsOn;
+uniform float damp;
 uniform vec2 canopySample;
 `+highland+/*glsl*/`
 void main(){
@@ -361,12 +360,10 @@ void main(){
   // mineral fragments, moss and fractured rock at each actual boundary.
   float crease=sat(imprint.z+(stone.a-.5)*.51*imprint.z);
   float concavity=imprint.y*(.793+.312*rock.a+.238*(seam.r-.532));
-  if(crease>.001){
-    float green=forest*.57+.353*moss+.149*damp+.153*channel+.092*(1.-alpine)+.33*colony;
-    vec3 shale=mossAndGravel(vec3(.172,.156,.121),vec3(.328,.302,.273),P,rock.b,stone.b,
-                             .581+.35*(stone.a-.5),green);
-    col=mix(col,shale,crease*.865*(1.-.7*alpine));
-  }
+  float green=forest*.57+.353*moss+.149*damp+.153*channel+.092*(1.-alpine)+.33*colony;
+  vec3 shale=mossAndGravel(vec3(.172,.156,.121),vec3(.328,.302,.273),P,rock.b,stone.b,
+                           .581+.35*(stone.a-.5),green);
+  col=mix(col,shale,crease*.865*(1.-.7*alpine));
   float mulch=concavity*(1.-crease)*forest;
   col=mix(col,vec3(.191,.126,.062)*(.52+flint.b),mulch*.481);
   col*=1.-dampStone*(.217-.099*m);
@@ -375,39 +372,24 @@ void main(){
   vec3 micro=vec3(rock.r-.5,stone.g-.5,stone.r-.5);
   micro.xz+=(flint.rg-.5)*nearRock*.277;
   micro.y+=strata*.143-channel*.086;
+  float duffAmount=sat(forest*(.417+.52*m+.291*litter)+.307*moss-.391*crease-.257*wall+.566*colony);
   float weight=(1.-smoothstep(10.,27.,dist))*(.943-.197*m)*(1.-.625*wall);
-  if(weight>.001){
-    float duffAmount=sat(forest*(.417+.52*m+.291*litter)+.307*moss-.391*crease-.257*wall+.566*colony);
-    duff(col,micro,P,n,r,large,seam,dist,duffAmount,weight);
-  }
-  if(snow>.001)col=mix(col,firn(rock.b,sh),snow);
+  duff(col,micro,P,n,r,large,seam,dist,duffAmount,weight);
+  col=mix(col,firn(rock.b,sh),snow);
   micro-=n*dot(micro,n);
   n=normalize(n+micro*(1.036-.751*snow));
   float nl=max(0.,dot(n,sun));
-  vec3 beam=vec3(0.);
-  if(lampsOn>.01){
-    vec3 delta=P-playerPos;
-    float along=dot(delta.xz,playerDir.xz);
-    if(along>.8&&along<88.){
-      float across=abs(dot(delta.xz,vec2(-playerDir.z,playerDir.x)));
-      float v=abs(P.y-playerPos.y-.55);
-      beam=vec3(.98,.94,.84)*lampsOn*(.28+.92*nightfall)*smoothstep(.8,4.5,along)*(1.-smoothstep(18.,88.,along))*exp(-across*across/(1.9+along*along*.056)-v*v/(1.1+along*.11));
-    }
-  }
-  col*=ambientLight(n,P)+keyLight*(nl+.163)*sh+beam;
+  col*=ambientLight(n,P)+keyLight*(nl+.163)*sh;
   col*=mix(.706+.429*large.b,.868+.143*large.b,snow);
   col*=1.-min(.562,.49*concavity)*(1.-.39*snow);
-  if(dampStone>.001&&sh>.001&&snow<.999){
-    float glimmer=pow(sat(dot(n,safeNorm(sun+r))),32.);
-    col+=keyLight*(sh*dampStone*glimmer*(.021+.155*ravine)*(1.-m*.71)*(1.-snow));
-  }
+  float glimmer=pow(sat(dot(n,safeNorm(sun+r))),32.);
+  col+=keyLight*(sh*dampStone*glimmer*(.021+.155*ravine)*(1.-m*.71)*(1.-snow));
   if(reach>.68)col=mix(col,highlandColour(P,normalize(N)),smoothstep(.68,.837,reach));
   gl_FragColor=vec4(aerial(col,P),1.);
 }`
 const hardFrag=/*glsl*/`
 varying vec4 vScuff;
 uniform sampler2D chip,schist;
-uniform float lampsOn;
 void main(){
   vec3 n=normalize(N);
   vec3 V=normalize(cameraPosition-P);
@@ -418,6 +400,7 @@ void main(){
   vec3 dir=reflect(-V,n);
   float sh=surfaceLight(P,n);
   float nl=sat(dot(n,sun));
+  float s=pow(sat(dot(normalize(V+sun),n)),122.);
   vec4 tex=texture2D(chip,uv*.72);
   float grain=tex.z-.5;
   c*=1.+grain*.33;
@@ -429,18 +412,7 @@ void main(){
     c+=vec3(.09,.128,.03)*smoothstep(.543,.947,knot.r);
     spec=.184;
   }
-  float s=(spec>.0001&&sh>.0001)?pow(sat(dot(normalize(V+sun),n)),122.):0.;
-  vec3 headBeam=vec3(0.);
-  if(lampsOn>.01){
-    vec3 delta=P-playerPos;
-    float along=dot(delta.xz,playerDir.xz);
-    if(along>.8&&along<88.){
-      float across=abs(dot(delta.xz,vec2(-playerDir.z,playerDir.x)));
-      float v=abs(P.y-playerPos.y-.55);
-      headBeam=vec3(.98,.94,.84)*lampsOn*(.35+1.15*nightfall)*smoothstep(.8,4.5,along)*(1.-smoothstep(18.,88.,along))*exp(-across*across/(1.9+along*along*.056)-v*v/(1.1+along*.11));
-    }
-  }
-  c*=ambientLight(n,P)+(nl+.144)*sh*keyLight+headBeam;
+  c*=ambientLight(n,P)+(nl+.144)*sh*keyLight;
   c+=spec*(sh*s*keyLight+.27*smoothstep(-.06,.159,dir.y)*bounce);
   if(coord.x>6.){
     float along=coord.x-2048.,h=coord.y;
@@ -490,7 +462,7 @@ void main(){
     float aa=1.-smoothstep(.42,1.26,length(fwidth(grid)));
     float prism=1.+aa*(.23-.62*length(cell));
     float front=pow(incidence,9.);
-    float glint=front*(.212+.75*dusk+.36*rainCloud+.95*nightfall*lampsOn);
+    float glint=front*(.212+.75*dusk+.36*rainCloud);
     c=mix(c,c*paint,.236)+paint*prism*(coord.y+glint);
   }else c+=paint*coord.y;
   if(vScuff.a>.006){
@@ -534,8 +506,8 @@ void main(){
     float across=abs(dot(delta.xz,vec2(-playerDir.z,playerDir.x)));
     float beam=smoothstep(.7,8.,along)*(1.-smoothstep(42.,96.,along));
     beam*=1.-smoothstep(.15,.43,across/max(1.,along));
-    float glow=pow(sat(dot(n,view)),6.)*(.053+.114*dusk+.054*rainCloud+(.146+.65*nightfall)*lampsOn*beam);
-    c=base*min(vec3(1.014),ambient+(.357*(1.-.82*nightfall)+glow));
+    float glow=pow(sat(dot(n,view)),6.)*(.053+.114*dusk+.054*rainCloud+.146*lampsOn*beam);
+    c=base*min(vec3(1.014),ambient+(.357+glow));
     if(near>.0){
       // The clamp rails are bonded to the reverse. Only the laminate and
       // a trace of road spray cross the printed face. Local metres keep

@@ -17,16 +17,12 @@ export class Landscape {
       if(!this.worker)return
       this.worker.onmessage=({data:{kind,index,data}})=>{
         this.busy=false
-        this.revision++
         if(this.contains(kind,index)&&!this[kind].has(index))this[kind].set(index,data)
         this.advance()
       }
       this.worker.onerror=()=>{this.worker?.terminate();this.worker=null}
     }catch{this.worker=null}
   }
-  revision=0
-  // True when a packet is already decoded, so streaming can defer the rest.
-  has(kind,index){return this[kind].has(index)}
   ahead=13
   forest=9
   rear=7

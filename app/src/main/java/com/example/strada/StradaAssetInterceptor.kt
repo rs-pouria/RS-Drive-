@@ -107,10 +107,9 @@ class StradaAssetInterceptor(private val assets: AssetManager) {
 
     return try {
       val stream = assets.open(assetPath)
-      val cacheControl = if (normalized == "index.html") "no-cache" else "public, max-age=31536000, immutable"
       val responseHeaders = corsHeaders().apply {
         put("Accept-Ranges", "bytes")
-        put("Cache-Control", cacheControl)
+        put("Cache-Control", "no-store")
       }
       WebResourceResponse(mimeType, encoding, 200, "OK", responseHeaders, stream)
     } catch (_: IOException) {
@@ -149,7 +148,7 @@ class StradaAssetInterceptor(private val assets: AssetManager) {
         put("Accept-Ranges", "bytes")
         put("Content-Range", "bytes $start-$end/$total")
         put("Content-Length", length.toString())
-        put("Cache-Control", "public, max-age=31536000, immutable")
+        put("Cache-Control", "no-store")
       }
       WebResourceResponse(mimeType, encoding, 206, "Partial Content", headers, bounded)
     } catch (_: Exception) {

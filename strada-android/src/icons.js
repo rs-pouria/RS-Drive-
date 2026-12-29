@@ -32,7 +32,6 @@ const paths={
   road:'<path d="M3 21 9 3m6 0 6 18m-9-1v-5m0-4V8m0-3V3"/>',
   steer:'<circle cx="12" cy="12" r="9.5"/><path d="M3 10q9-2 18 0M3 11q8 1 8 10m2 0q1-9 8-10"/><circle cx="12" cy="12" r="1"/>',
   brake:'<path d="M7 3q-10 9 0 18M17 3q10 9 0 18M12 8v5m0 3v.1"/><circle cx="12" cy="12" r="7"/>',
-  headlight:'<path d="M12 6c-3.5 0-5.5 2.7-5.5 6s2 6 5.5 6c1.1 0 1.8-.9 1.8-2V8c0-1.1-.7-2-1.8-2Z"/><path d="M16.5 8.5 21 7m-4.5 5H21m-4.5 3.5L21 17"/>',
 }
 export const icon=(name,size=22)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>'
 export const brand='<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 34" role="img" aria-label="RS Driver"><g transform="skewX(-12)"><rect x="4" y="27" width="42" height="3.5" rx="1.75" fill="#ffb512"/><text x="6" y="23" font-family="Vazirmatn,Bahnschrift,Arial,sans-serif" font-weight="800" font-size="25" letter-spacing="1" fill="#ffb512">RS</text><text x="54" y="23" font-family="Vazirmatn,Bahnschrift,Arial,sans-serif" font-weight="700" font-size="24" letter-spacing="2" fill="currentColor">DRIVER</text></g></svg></div>'

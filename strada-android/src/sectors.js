@@ -1,5 +1,4 @@
 import {STAGE,sections,timeStr} from './route.js'
-import {tr} from './i18n.js'
 
 const key='strada-passo-sera-sectors-1'
 const full=sections.length
@@ -48,7 +47,7 @@ export class SectorBook {
   notice(s,trial,pref){
     const last=this.outcome(s,trial,pref).rows.at(-1)
     if(!last)return ''
-    return tr('Sector '+s.sector+'   ·   '+timeStr(last.elapsed)+(last.delta!=null?'   '+diff(last.delta)+' s':''))
+    return 'Sector '+s.sector+'   ·   '+timeStr(last.elapsed)+(last.delta!=null?'   '+diff(last.delta)+' s':'')
   }
   table(s,trial,p){
     const result=s.finished&&this.result?this.result:this.outcome(s,trial,p.rival)
@@ -60,10 +59,10 @@ export class SectorBook {
     const form=(label,elapsed,top,gap,record=false)=>
       '<tr><th scope="row">'+label+'</th><td class="'+(record?'record':'')+'">'+timeStr(elapsed)+'</td>'+
       '<td class="'+(comparison?tone(gap):'')+'">'+(comparison?diff(gap):speed(top,p.imperial))+'</td></tr>'
-    const best=s.racing&&this.ideal?'<p class="ideal">'+tr('Best sectors combined')+' <b>'+timeStr(this.ideal)+'</b></p>':''
-    return '<table class="lapChart"><thead><tr><th>'+tr('Sector')+'</th><th>'+tr('Time')+'</th><th>'+tr((comparison?'vs ':'')+name)+'</th></tr></thead>'+
-      '<tbody>'+rows.map(v=>form(tr(sections[v.i].name),v.elapsed,v.peak,v.delta,v.gain)).join('')+'</tbody>'+
-      '<tfoot>'+form(tr('Total'),total,peak,delta)+'</tfoot></table>'+
-      (any?'<p class="recordNote">'+tr('Gold marks a faster personal sector.')+'</p>':'')+best
+    const best=s.racing&&this.ideal?'<p class="ideal">Best sectors combined <b>'+timeStr(this.ideal)+'</b></p>':''
+    return '<table class="lapChart"><thead><tr><th>Sector</th><th>Time</th><th>'+(comparison?'vs ':'')+name+'</th></tr></thead>'+
+      '<tbody>'+rows.map(v=>form(sections[v.i].name,v.elapsed,v.peak,v.delta,v.gain)).join('')+'</tbody>'+
+      '<tfoot>'+form('Total',total,peak,delta)+'</tfoot></table>'+
+      (any?'<p class="recordNote">Gold marks a faster personal sector.</p>':'')+best
   }
 }

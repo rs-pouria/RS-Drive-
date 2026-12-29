@@ -7,7 +7,7 @@ export const airPass=/*glsl*/`
   uniform sampler2D previousAir;
   uniform vec3 lightView;
   uniform vec2 airPixel,viewExtent,viewShift;
-  uniform float clipNear,clipFar,framePhase;
+  uniform float clipNear,clipFar,weatherRain,framePhase;
   float meters(float z){
     return clipNear/(1.-z+z*clipNear/clipFar);
   }
@@ -75,17 +75,17 @@ export const airPass=/*glsl*/`
   float shafts(vec3 viewRay,float farMeter,float seed){
     float len=min(74.,farMeter);
     float facing=dot(viewRay,lightView);
-    if(nightfall>.95||len<2.||inside>.92||weatherRain>.945||facing<-.67)return 0.;
+    if(len<2.||inside>.92||weatherRain>.945||facing<-.67)return 0.;
     vec3 ray=viewRay*(.5*len);
     // The scattering integral must follow the same two light maps as
     // the road. Changing the light projection instantly left a flash in
     // the sky every 20 metres. The two sets of taps now share one budget.
-    int probes=airQuality<.69?6:airQuality<.84?14:airQuality<.93?18:22;
+    int probes=airQuality<.69?10:airQuality<.84?14:airQuality<.93?18:22;
     float weight=shadeHistory;
     float sum;
-    if(weight<=.001||airQuality<.69&&weight<.5){
+    if(weight<=.001){
       sum=lightPath(shadeDepth,viewToLight,ray,seed,probes);
-    }else if(weight>=.999||airQuality<.69){
+    }else if(weight>=.999){
       sum=lightPath(shadeLast,viewToPreviousLight,ray,seed,probes);
     }else{
       int now=probes,prior=probes;
@@ -119,7 +119,7 @@ export const airPass=/*glsl*/`
     float fog=airQuality<.55?0.:shafts(normalize(positionVS),length(positionVS),seed);
     float depth=encodeDepth(z);
     vec2 now=vec2(ao,fog);
-    if(carry>0.&&airQuality>=.55){
+    if(carry>0.){
       vec4 clip=toClip(uv0,z);
       float tag=texture2D(mainColor,uv0).a;
       vec4 prev=z>=1.?skyFlow*clip:worldFlow*clip;
@@ -138,6 +138,7 @@ export const airPass=/*glsl*/`
 export const applyAir=/*glsl*/`
   uniform sampler2D localAir;
   uniform vec2 airPixel;
+  uniform float weatherRain;
   vec3 airTap(vec2 uv,float z){
     vec3 m=texture2D(localAir,uv).rgb;
     float delta=abs(m.z-z)/(.011+.049*z);

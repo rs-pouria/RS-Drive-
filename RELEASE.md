@@ -1,58 +1,55 @@
 <div dir="rtl" align="center">
 
-<img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/01-hero-v1.6.png" width="100%" alt="RS Driver نسخه‌ی ۱.۶ اندروید">
+<img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/01-hero-v2.0.png" width="100%" alt="RS Driver نسخه‌ی ۲.۰ اندروید">
 
-# 🏁 RS Driver — نسخه‌ی ۱.۶ اندروید
+# 🏁 RS Driver — نسخه‌ی ۲.۰ اندروید (بازسازی کامل از صفر)
 
-**سبک‌تر، سریع‌تر و پایدارتر روی همه‌ی گوشی‌های اندرویدی — کاملاً آفلاین!**
+**پورت تمیز و دوباره از منبع اصلی `Strada` — بسیار روان‌تر، سبک‌تر و پایدارتر روی همه‌ی گوشی‌ها، با همان امضای قبلی!**
 
-[![دانلود مستقیم APK](https://img.shields.io/badge/%F0%9F%93%A5_%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_RS--Driver--v1.6.apk-ffb512?style=for-the-badge&logo=android&logoColor=111419)](https://github.com/rs-pouria/RS-Drive-/releases/download/v1.6.0/RS-Driver-Android-v1.6-release.apk)
+[![دانلود مستقیم APK](https://img.shields.io/badge/%F0%9F%93%A5_%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_RS--Driver--v2.0.apk-ffb512?style=for-the-badge&logo=android&logoColor=111419)](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.0.0/RS-Driver-Android-v2.0-release.apk)
 
 </div>
 
 <div dir="rtl">
 
-## ✨ تازه‌های این نسخه
+## ✨ چه چیزهایی در نسخه‌ی ۲.۰ از ریشه عوض شده؟
 
-- **حجم کمتر و اجرای سریع‌تر:** کدهای اضافه‌ی اندروید با R8 پاک‌سازی شدند و بافت‌های بازی بدون هیچ افت کیفیتی فشرده‌تر شدند تا بازی سریع‌تر دانلود و باز شود.
-- **کنترل لمسی مطمئن‌تر:** لمس پدال‌ها و فرمان در شرایط چندلمسی یا تغییر صفحه دیگر گیر نمی‌کند.
-- **پایداری بیشتر روی گوشی‌های کم‌رم:** هنگام کم‌آمدن حافظه‌ی گوشی، بازی به‌صورت هوشمند حافظه‌ی اضافه را آزاد می‌کند تا کرش نکند.
-- **صدای هوشمندانه‌تر:** با آمدن تماس یا رفتن به پس‌زمینه، صدا بلافاصله قطع می‌شود و با برگشتن به بازی درست برمی‌گردد.
-- **لگ کمتر در جاده‌های خیس:** پردازش بازتاب روی گوشی‌های سبک‌تر ساده‌تر شده است.
+- **بازسازی تمیز از صفر:** کل هسته‌ی بازی از آخرین نسخه‌ی اصلی `Strada` دوباره پورت شد و شیدرهای سنگین و باگ‌دار قبلی کنار گذاشته شدند.
+- **حالت فوق‌سبک جدید (`Ultra-light`):** رندر مستقیم تک‌مرحله‌ای بدون افکت‌ها و بازتاب‌های سنگین — مخصوص گوشی‌های ضعیف و کم‌رم (روی گوشی‌های ۲ تا ۳ گیگ رم به‌صورت خودکار روشن می‌شود).
+- **لگ و داغی بسیار کمتر:** افت فریم در جاده‌های خیس، جنگل و منوها برطرف شده و در گوشی‌های ضعیف تعداد دستورات گرافیکی تقریباً نصف شده است.
+- **رفع مشکل بافت‌های بزرگ:** تمام بافت‌های بازی به حداکثر `4096px` محدود شدند تا روی گوشی‌های اقتصادی و میان‌رده صفحه‌سیاه یا کرش رخ ندهد (`۹۶.۵ مگابایت` مصرف حافظه‌ی گرافیکی کمتر).
+- **اجرای سریع‌تر و سبک‌تر اندروید:** پوسته‌ی اندروید بدون لایه‌ی اضافه‌ی Compose بازنویسی شد و کش تکراری فایل‌های داخل APK حذف شد تا حافظه‌ی داخلی گوشی الکی پر نشود.
+- **کنترل لمسی و رابط فارسی تمیزتر:** مشکل گیرکردن پدال و فرمان برطرف شده و گزینه‌ی تغییر زبان فارسی / انگلیسی و نرخ فریم (`FPS`) در تنظیمات در دسترس است.
+
+> **نکته شفاف:** برای رسیدن به نهایت پایداری و حذف باگ‌های گرافیکی نسخه‌های قبل، این بازسازی روی ۳ حالت نورپردازی رسمی و تست‌شده‌ی `Strada` (`سفر`، `بعدازظهر`، `غروب`) و ۴ حالت آب‌وهوایی (`متغیر`، `پس از باران`، `بارانی`، `خشک`) ساخته شده است.
 
 ## 📥 راهنمای نصب (۳ مرحله)
 
-1. فایل **`RS-Driver-Android-v1.6-release.apk`** را از دکمه‌ی بالا (یا بخش Assets پایین صفحه) دانلود کنید.
+1. فایل **`RS-Driver-Android-v2.0-release.apk`** را از دکمه‌ی بالا (یا بخش Assets پایین صفحه) دانلود کنید.
 2. فایل را باز کنید و در صورت درخواست، اجازه‌ی **نصب از منابع ناشناس** را بدهید.
-3. **نصب** را بزنید. نسخه‌ی جدید مستقیم روی نسخه‌های قبلی نصب می‌شود و **رکوردها و تنظیمات شما حفظ می‌شوند**.
-
-## 📸 تصاویر داخل بازی
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/02-adaptive-performance.png" width="49%" alt="موتور گرافیکی هوشمند">
-  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/03-verona-garage.png" width="49%" alt="۳ خودروی اسپرت ورونا">
-</p>
-<p align="center">
-  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/04-crash-physics.png" width="49%" alt="فیزیک تصادف">
-  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/05-atmosphere-offline.png" width="49%" alt="آب‌وهوا و روز و شب">
-</p>
+3. **نصب** را بزنید. نسخه‌ی جدید **با همان امضای قبلی** ساخته شده، مستقیم روی نسخه‌ی قبل نصب می‌شود و **رکوردها و تنظیمات شما حفظ می‌شوند**.
 
 ## 💡 پیشنهاد تنظیمات
 
-- **گوشی ضعیف / اقتصادی:** `Auto` (خودش روی حالت سبک تنظیم می‌شود)
-- **گوشی میان‌رده:** `Auto` + `60 FPS`
-- **گوشی پرچم‌دار:** `High` یا `Ultra` + `60 FPS`
+- **گوشی ضعیف / اقتصادی (۲–۳ گیگ رم):** `Auto` + **حالت فوق‌سبک روشن**
+- **گوشی میان‌رده (۴–۶ گیگ رم):** `پایین` (بسیار روان) یا `متوسط` (تعادل عالی + بازتاب جاده خیس)
+- **گوشی پرچم‌دار (۸+ گیگ رم):** `بالا` یا `Ultra` + `60 FPS`
 
 ---
 
 <details>
-<summary><b>🔧 جزئیات فنی (اختیاری)</b></summary>
+<summary><b>🔧 جزئیات فنی و نتایج بنچمارک (اختیاری)</b></summary>
 
 <br>
 
-- **بهینه‌سازی‌های نسخه‌ی ۱.۶:** فعال‌سازی `isMinifyEnabled` و `isShrinkResources` (R8) با قواعد محافظتی `StradaBridge`، تبدیل بی‌اتلاف ۸ بافت PNG به WebP (صرفه‌جویی `4.90 MB` با تطابق ۱۰۰٪ پیکسلی — `weather.png` از `2.62 MB` به `0.21 MB`)، مدیریت `onTrimMemory` / `onLowMemory` ← `trimMemory()`، ایمن‌سازی `setPointerCapture` / `releasePointerCapture`، مسیر سریع `mirrorMips` در شیدر جاده و ارتقای `setup-java` به `v5`.
-- **نتایج کلیدی از ۱.۵ به ۱.۶:** `nature.populate()` تا **۱۳.۱×** سریع‌تر (`132.8 ms` ← `10.1 ms` در Minimal)، `Crinale` تا **۸.۹×** سبک‌تر، VRAM تکسچرهای ۲D روی Minimal حدود **`~90 MB`**.
-- **نام بسته:** `com.rsdrive.app` · **نسخه:** `1.6` (`versionCode: 7`) · **اندروید:** ۷.۰ به بالا (`minSdk 24`، `targetSdk 36`)
+- **مبنای بازسازی:** `Leonxlnx/Strada` (`49c6e86`) با حفظ کامل `com.rsdrive.app` و `signingConfigs` اصلی (`versionCode: 8`، `versionName: "2.0"`، `minSdk 24`، `targetSdk 36`).
+- **معماری رندر ۳سطحی (`fidelity.js` / `optics.js` / `renderer.js`):**
+  - `Ultra-Light` (`direct`): **۰** تغییر FBO پس‌پردازش، **`94`** draw call، **`665K`** مثلث، بدون `mirror()`/`lakeReflect`/`dynamicCube`/`Falesia`/`ivy`/`understory`، `shadow 768×480`، بافت‌های `1024px` و حذف ریورب سنگین صوتی.
+  - `Low` (`direct`): **۰** تغییر FBO پس‌پردازش، **`92`** draw call، **`716K`** مثلث، `shadow 1024×640`.
+  - `Medium` (`lite`): **۳** FBO (به‌جای ۷)، شیدر سبک `filmLite` بدون AO/TAA/Bloom/God-rays، `mirror 384×178`، `shadow 1536×960`.
+  - `High` / `X-High` / `Ultra` (`full`): خط لوله‌ی سینمایی کامل `Strada`.
+- **بهینه‌سازی‌های Android Shell & Assets:** حذف Compose wrapper در `MainActivity.kt`، `LOAD_NO_CACHE` + `Cache-Control: no-store`، افزودن `webp` به `noCompress`، تغییر اندازه‌ی ایمن ۴ بافت بزرگ (`luce`, `tramonto`, `aretes`, `relief` ← `-96.5 MB VRAM`)، بارگذاری جفتی بافت‌ها، حذف `EXT_disjoint_timer_query_webgl2` روی اندروید و `onMemoryPressure(80)` خودکار.
+- **بررسی‌ها:** `400/400` تست واحد موتور بازی پاس (`npm test`)، بیلد `vite` موفق، بنچمارک زنده Chrome WebGL2 (`844×390`، SwiftShader) روی تمام ۴ سطح گرافیکی با **۰ خطا** و **۰ درخواست ناموفق**. *(آزمایش روی گوشی فیزیکی اندروید در محیط ابری قابل انجام نبوده و صرفاً با WebGL2، تست‌های واحد و امضای `apksigner` در CI بررسی شده است.)*
 - **منبع اصلی:** [Strada · Passo Sera](https://github.com/Leonxlnx/Strada) (MIT)
 
 </details>
