@@ -1,16 +1,16 @@
 <div dir="rtl" align="center">
 
-<img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/01-hero-v2.0.png" width="100%" alt="RS Driver نسخه ۲.۰ — بازی رانندگی آفلاین اندروید">
+<img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/01-hero.png" width="100%" alt="RS Driver — بازی رانندگی سه‌بعدی آفلاین اندروید">
 
-# 🏁 RS Driver — بازی رانندگی جاده کوهستانی (آفلاین)
+# RS Driver
 
-**۲۴ کیلومتر جاده کوهستانی، ۳ خودروی اسپرت، باران و غروب و حالت عکاسی — بازسازی کامل از صفر برای اجرای روان بدون اینترنت!**
+**بازی رانندگی سه‌بعدی آفلاین در جاده‌ی کوهستانی پَسّو سرا برای اندروید**
 
-[![دانلود نسخه جدید](https://img.shields.io/badge/%F0%9F%93%A5_%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_%D9%85%D8%B3%D8%AA%D9%82%DB%8C%D9%85_APK_(%D9%86%D8%B3%D8%AE%D9%87_2.0)-ffb512?style=for-the-badge&logo=android&logoColor=111419)](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.0.0/RS-Driver-Android-v2.0-release.apk)
+[![دانلود مستقیم APK](https://img.shields.io/badge/%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_%D9%85%D8%B3%D8%AA%D9%82%DB%8C%D9%85_APK_(v2.0)-ffb512?style=for-the-badge&logo=android&logoColor=111419)](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.0.0/RS-Driver-Android-v2.0-release.apk)
 &nbsp;
-[![صفحه انتشارها](https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D9%87_%D8%B1%DB%8C%D9%84%DB%8C%D8%B2%D9%87%D8%A7-1f2937?style=for-the-badge&logo=github&logoColor=white)](https://github.com/rs-pouria/RS-Drive-/releases/latest)
-
-**اندروید:** ۷.۰ به بالا &nbsp;|&nbsp; **زبان:** فارسی و انگلیسی &nbsp;|&nbsp; **اینترنت:** لازم نیست &nbsp;|&nbsp; **نصب روی نسخه قبل:** مستقیم (با همان امضا)
+[![آخرین انتشار](https://img.shields.io/github/v/release/rs-pouria/RS-Drive-?label=%D9%86%D8%B3%D8%AE%D9%87&style=for-the-badge&color=1f2937)](https://github.com/rs-pouria/RS-Drive-/releases/latest)
+&nbsp;
+[![مجوز MIT](https://img.shields.io/github/license/rs-pouria/RS-Drive-?label=%D9%85%D8%AC%D9%88%D8%B2&style=for-the-badge&color=2b3a42)](LICENSE)
 
 </div>
 
@@ -18,63 +18,114 @@
 
 <div dir="rtl">
 
-## 📥 نصب در ۳ مرحله ساده
+## 📥 دانلود و مشخصات نسخه رسمی
 
-1. روی دکمه زرد **«دانلود مستقیم APK»** بالا بزنید تا فایل بازی دانلود شود.
-2. فایل دانلودشده را باز کنید؛ اگر گوشی اجازه خواست، گزینه‌ی **نصب برنامه‌های ناشناس** را روشن کنید.
-3. دکمه‌ی **نصب** را بزنید و بازی کنید! *(نسخه‌ی جدید با همان امضای قبلی ساخته شده و مستقیم روی نسخه‌ی قبل نصب می‌شود.)*
+| ویژگی | مقدار |
+|---|---|
+| **آخرین نسخه** | [`v2.0`](https://github.com/rs-pouria/RS-Drive-/releases/tag/v2.0.0) (`versionCode: 8`) |
+| **لینک دانلود مستقیم** | **[`RS-Driver-Android-v2.0-release.apk`](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.0.0/RS-Driver-Android-v2.0-release.apk)** |
+| **حجم فایل** | `71.7 MB` (بدون نیاز به دیتای اضافه) |
+| **سیستم‌عامل** | اندروید `7.0` به بالا (`minSdk 24`) |
+| **زبان رابط کاربری** | فارسی و انگلیسی (قابل تغییر در تنظیمات) |
+| **وضعیت اتصال** | کاملاً آفلاین و بدون تبلیغ |
+| **شناسه بسته** | `com.rsdrive.app` |
+| **SHA-256** | `8e3bebc8c4e9ff521f7c8f7969682c6bcae52ce6552996c0de11df1a15b6e5ef` |
 
-## 🎮 ویژگی‌های نسخه ۲.۰
+### نصب در ۳ مرحله
 
-- **بازسازی تمیز از صفر:** پورت مستقیم از آخرین نسخه‌ی منبع اصلی `Strada` بدون شیدرهای دست‌کاری‌شده و باگ‌های قدیمی.
-- **روان روی گوشی‌های ضعیف تا پرچم‌دار:** موتور رندر سه‌سطحی جدید به‌همراه **«حالت فوق‌سبک»** که افکت‌های سنگین اضافه را کنار می‌گذارد و تصویر را مستقیم و نرم رندر می‌کند.
-- **مسیر ۲۴ کیلومتری پیوسته:** از دریاچه و جنگل سبز تا روستا، پل‌های مرتفع، گردنه برفی و ساحل غروب.
-- **۳ خودروی اسپرت ورونا:** `Corsa 6S`، `Falco R` (موتور V10) و `Strale 82` کلاسیک با قابلیت رنگ‌آمیزی.
-- **نورپردازی و آب‌وهوای طبیعی:** سفر (تغییر نور در طول مسیر)، بعدازظهر، غروب و ۴ حالت آب‌وهوایی (متغیر، پس از باران، بارانی، خشک).
-- **حالت‌های بازی:** رانندگی آزاد، مسابقه‌ی ۶ نفره، تایم‌تریال و حالت عکاسی (ذخیره در گالری `Pictures/RS Driver`).
-- **کاملاً آفلاین:** بدون تبلیغات، بدون نیاز به اینترنت و بدون نیاز به دیتای اضافه.
+1. فایل **`RS-Driver-Android-v2.0-release.apk`** را از لینک بالا یا بخش [Releases](https://github.com/rs-pouria/RS-Drive-/releases/latest) دانلود کنید.
+2. فایل دانلودشده را باز کنید؛ در صورت درخواست اندروید، اجازه‌ی **نصب برنامه‌های ناشناس** را فعال کنید.
+3. دکمه‌ی **نصب** را بزنید. اگر نسخه‌ی قبلی روی گوشی نصب است، این نسخه مستقیم روی آن به‌روزرسانی می‌شود و رکوردها و تنظیمات شما حفظ می‌مانند.
 
-## 📸 تصاویر داخل بازی
+---
+
+## 🎮 ویژگی‌های کلیدی
+
+- **مسیر ۲۴ کیلومتری پیوسته:** رانندگی از کنار دریاچه و جنگل سبز تا روستاها، پل‌های مرتفع، گردنه‌ی کوهستانی و ساحل غروب.
+- **سه خودروی اسپرت ورونا:** `Corsa 6S`، `Falco R` (`V10`) و `Strale 82` کلاسیک همراه با شخصی‌سازی رنگ، طرح بدنه و نمای داخلی کابین.
+- **بهینه برای همه‌ی گوشی‌ها:** موتور رندر سه‌سطحی همراه با **حالت فوق‌سبک (`Ultra-light`)** برای گوشی‌های اقتصادی تا گرافیک سینمایی کامل (`High / Ultra`) برای پرچم‌دارها.
+- **حالت‌های بازی متنوع:** رانندگی آزاد، مسابقه‌ی ۶ نفره، تایم‌ترایل با رکوردهای ثبت‌شده و حالت عکاسی (ذخیره‌ی PNG در گالری `Pictures/RS Driver`).
+- **آب‌وهوا و نورپردازی پویا:** سه حالت نور (`سفر`، `بعدازظهر`، `غروب`) و چهار وضعیت آب‌وهوا (`متغیر`، `پس از باران`، `بارانی`، `خشک`) با فیزیک برخورد و صدای سنتزشده.
+- **کاملاً آفلاین:** بدون تبلیغ، بدون ردیابی و بدون نیاز به اینترنت. *(حالت دونفره آنلاین در نسخه مستقل آفلاین فعال نیست.)*
+
+---
+
+## 📸 تصاویر بازی
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/02-adaptive-performance.png" width="49%" alt="موتور گرافیکی هوشمند">
-  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/03-verona-garage.png" width="49%" alt="۳ خودروی اسپرت ورونا">
+  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/02-performance.png" width="49%" alt="موتور رندر سه‌سطحی RS Driver">
+  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/03-verona-garage.png" width="49%" alt="سه خودروی اسپرت ورونا">
 </p>
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/04-crash-physics.png" width="49%" alt="فیزیک تصادف">
+  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/04-crash-physics.png" width="49%" alt="فیزیک برخورد و تغییر شکل بدنه">
   <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/06-classic-strale.png" width="49%" alt="ورونا استراله ۸۲">
 </p>
 
-## ⚙️ کدام تنظیم برای گوشی من بهتر است؟
+---
 
-| گوشی شما | پیشنهاد ما |
+## ⚙️ تنظیمات پیشنهادی
+
+| رده گوشی | تنظیم پیشنهادی در بازی |
 |---|---|
-| **ضعیف / اقتصادی (۲–۳ گیگ رم)** | گرافیک `Auto` + **حالت فوق‌سبک روشن** (به‌صورت خودکار فعال می‌شود) |
-| **میان‌رده (۴–۶ گیگ رم)** | گرافیک `پایین` یا `متوسط` + `60 FPS` |
-| **پرچم‌دار / قوی (۸+ گیگ رم)** | گرافیک `بالا` یا `Ultra` + `60 FPS` |
+| **اقتصادی (۲ تا ۳ گیگ رم)** | `Auto` + **حالت فوق‌سبک روشن** (به‌صورت خودکار فعال می‌شود) |
+| **میان‌رده (۴ تا ۶ گیگ رم)** | گرافیک `پایین` یا `متوسط` + `60 FPS` |
+| **پرچم‌دار (۸+ گیگ رم)** | گرافیک `بالا` یا `Ultra` + `60 FPS` |
+
+---
+
+## 📜 تاریخچه و گزارش مشکل
+
+- تغییرات کامل هر نسخه را در [`CHANGELOG.md`](CHANGELOG.md) ببینید.
+- برای گزارش باگ یا پیشنهاد ویژگی جدید، از بخش [Issues](https://github.com/rs-pouria/RS-Drive-/issues) استفاده کنید.
+
+</div>
 
 ---
 
 <details>
-<summary><b>🔧 اطلاعات فنی و بخش توسعه‌دهندگان (برای کاربران عادی لازم نیست)</b></summary>
+<summary><b>🌍 English Overview</b></summary>
 
 <br>
 
-- **نام بسته:** `com.rsdrive.app` · **نسخه:** `2.0` (`versionCode: 8`) · `minSdk 24` / `targetSdk 36` · امضای اصلی حفظ شده است.
-- **بازسازی از صفر بر پایه:** `Leonxlnx/Strada` کامیت `49c6e86`.
-- **تغییرات کلیدی معماری ۲.۰:**
-  - پوسته‌ی اندروید سبک‌شده: حذف لایه‌ی اضافی Jetpack Compose از `MainActivity.kt` و میزبانی مستقیم `WebView` با `setContentView()`.
-  - حذف کش دوگانه‌ی دیسک (`LOAD_NO_CACHE` و `Cache-Control: no-store`) + اضافه‌شدن `webp` به `noCompress`.
-  - ایمن‌سازی تمام بافت‌ها تا سقف `4096px` (`luce`, `tramonto`, `aretes`, `relief` — کاهش `96.5 MB` مصرف VRAM و رفع مشکل GPUهای `MAX_TEXTURE_SIZE=4096`).
-  - تبدیل بی‌اتلاف ۸ بافت PNG به WebP و بارگذاری جفتی بافت‌ها (جلوگیری از جهش RAM هنگام شروع).
-  - موتور رندر ۳حالته (`direct` / `lite` / `full`) در `optics.js`، `renderer.js` و `fidelity.js`: در حالت `direct` صفر FBO پس‌پردازش، حذف `mirror()` جاده خیس با جایگزین Fresnel آسمان، حذف `basin` و `cube` در حال حرکت در فوق‌سبک و کاهش `drawCalls` از ~`171` به `92–94`.
-  - غیرفعال‌کردن `EXT_disjoint_timer_query_webgl2` روی اندروید و انتقال تنظیم خودکار به زمان واقعی فریم.
-  - حذف شیدرهای اضافه‌ی دست‌کاری‌شده (`Night` / `Day-Night cycle`) که روی گوشی باعث افت فریم و باگ می‌شدند؛ بازگشت به نورپردازی تمیز و تست‌شده‌ی `Strada`.
-  - پاک‌سازی کامل کنترل لمسی (`try/catch` + `blur` release)، مدیریت `onTrimMemory`/`onLowMemory`، جلوگیری از چشمک‌زدن تغییر نرخ نوسازی و کاهش `refine()` منوها.
-- **تست‌ها:** `400/400` تست واحد موتور بازی پاس، بیلد `vite` سبز، بنچمارک زنده Chrome WebGL2 روی ۴ سطح گرافیکی بدون هیچ خطای شیدر یا شبکه.
-- **محدودیت:** حالت دونفره خصوصی (`Private drive`) آنلاین است و در نسخه آفلاین غیرفعال شده است.
-- **منبع اصلی:** [Strada · Passo Sera](https://github.com/Leonxlnx/Strada) از Leon Lin با مجوز MIT.
+**RS Driver** is a standalone offline 3D mountain driving game for Android based on [Strada · Passo Sera](https://github.com/Leonxlnx/Strada). It bundles a 24 km continuous route, three customizable Verona sports cars, cockpit view, Road Race, Time Trial, Photo Mode (saving PNGs to `Pictures/RS Driver`), full Persian and English UI, and a 3-tier mobile WebGL2 renderer (`direct` / `lite` / `full`) designed to run smoothly from budget phones to flagships.
+
+- **Latest Release:** [`RS-Driver-Android-v2.0-release.apk`](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.0.0/RS-Driver-Android-v2.0-release.apk) (`71.7 MB`, Android `7.0+`, `com.rsdrive.app`)
+- **Offline scope:** All 3D models, textures, fonts, audio, and shaders are bundled locally. Online Private Drive multiplayer is disabled in this offline build.
 
 </details>
+
+<details>
+<summary><b>🔧 ساخت از سورس (Build from Source)</b></summary>
+
+<br>
+
+```bash
+# 1. Build web engine & run tests
+cd strada-android
+npm ci
+npm test
+npm run build
+
+# 2. Sync static bundle into Android assets
+cd ..
+rm -rf app/src/main/assets/strada && mkdir -p app/src/main/assets/strada
+cp -r strada-android/dist/. app/src/main/assets/strada/
+
+# 3. Build Android APK (JDK 21 / Android SDK 36)
+./gradlew :app:assembleDebug
+```
+
+- **ساختار مخزن:**
+  - `app/` — پوسته‌ی اندروید (`ComponentActivity` + `WebView` مستقیم، `StradaAssetInterceptor`، `StradaBridge`، R8 فعال)
+  - `strada-android/` — موتور وب و WebGL2 (Three.js + Vite + ۴۰۰ تست واحد)
+  - `docs/screenshots/` — بنرها و تصاویر عمومی
+  - `.github/workflows/` — بیلد، تست و انتشار خودکار APK امضاشده
+- **اعتبار و منبع اصلی:** بر پایه‌ی پروژه‌ی متن‌باز [Strada · Passo Sera](https://github.com/Leonxlnx/Strada) اثر Leon Lin با مجوز MIT.
+
+</details>
+
+<div align="center">
+
+<sub>منتشرشده با مجوز <a href="LICENSE">MIT</a> · بر پایه‌ی <a href="https://github.com/Leonxlnx/Strada">Strada · Passo Sera</a></sub>
 
 </div>

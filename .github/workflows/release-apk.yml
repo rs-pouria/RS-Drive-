@@ -97,7 +97,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v2.0.{0}', github.run_number) }}
-          name: RS Driver اندروید نسخه 2.0 (پورت تمیز از صفر)
+          name: RS Driver v2.0
           body_path: RELEASE.md
           draft: false
           prerelease: false

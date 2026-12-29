@@ -1,0 +1,38 @@
+name: گزارش باگ / Bug Report
+description: گزارش مشکل، لگ، کرش یا باگ گرافیکی روی گوشی اندروید
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: مدل گوشی و نسخه اندروید (Device & Android version)
+      placeholder: "مثلاً: Xiaomi Redmi Note 11 — Android 13 — 4 GB RAM"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: نسخه بازی (App version)
+      placeholder: "مثلاً: 2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: graphics
+    attributes:
+      label: تنظیم گرافیک انتخاب‌شده
+      options:
+        - Auto (خودکار)
+        - Ultra-light (فوق‌سبک)
+        - Low (پایین)
+        - Medium (متوسط)
+        - High / X-High / Ultra
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: توضیح مشکل
+      description: دقیقاً چه اتفاقی می‌افتد و در کدام بخش از جاده یا منو؟
+    validations:
+      required: true

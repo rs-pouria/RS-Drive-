@@ -1,0 +1,12 @@
+name: پیشنهاد ویژگی / Feature Request
+description: پیشنهاد قابلیت، بهبود یا درخواست تغییر برای نسخه‌های بعدی
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: پیشنهاد شما
+      description: قابلیتی که دوست دارید به RS Driver اضافه شود را کوتاه و روشن توضیح دهید.
+    validations:
+      required: true
