@@ -155,6 +155,12 @@ export class Nature {
     return rows
   }
   updateRelief(orbit){
+    if(this.view?.lite){
+      if(this.falesia){this.falesia.root.visible=false;this.falesia.dirtyMask=0}
+      this.banks?.populate(this,this.origin,this.fx,this.fz,this.aperture,orbit,null)
+      this.pietra?.populate(this,this.origin,this.fx,this.fz,this.aperture,orbit,null)
+      return
+    }
     const cut=this.stoneView.active?this.stoneView:null
     const origin=cut?cut.eye:this.origin
     this.banks?.populate(this,origin,this.fx,this.fz,this.aperture,orbit,cut)
@@ -162,10 +168,13 @@ export class Nature {
     this.falesia?.populate(this,origin,this.fx,this.fz,this.aperture,orbit,cut)
   }
   populate(d,force=false,orbit=false,driver=false,camera=null){
+    const view=this.view
+    const step=view?.lite?16:this.mobile?10:5.5
+    const pad=step-5.5
     const arrived=this.groveWait&&this.landscape.revision!==this.groveSeen
-    const rebuild=force||arrived||Math.abs(d-this.last)>=5.5||!!orbit!==this.orbit||
-      driver!==this.driver||this.lastDensity!==this.density||this.cachedView!==this.view
-    const update=this.stoneView.begin(d,camera,orbit,rebuild)
+    const rebuild=force||arrived||Math.abs(d-this.last)>=step||!!orbit!==this.orbit||
+      driver!==this.driver||this.lastDensity!==this.density||this.cachedView!==view
+    const update=view?.lite?false:this.stoneView.begin(d,camera,orbit,rebuild)
     if(!rebuild){
       if(update){
         this.updateRelief(orbit)
@@ -175,13 +184,13 @@ export class Nature {
           if(this.falesia.dirtyMask&(1<<(k-5)))upload(this.sets[k].instanceMatrix,this.sets[k].total)
         }
       }
-      this.groveView.update(camera,this.view,false,update&&!!this.falesia?.dirtyMask)
+      this.groveView.update(camera,view,false,update&&!!this.falesia?.dirtyMask)
       return
     }
     this.last=d;this.orbit=!!orbit;this.driver=driver;this.lastDensity=this.density
-    const view=this.cachedView=this.view
-    const c=Math.floor(d/CHUNK),begin=c-(orbit?view.rear:driver?3:2)
-    const end=c+Math.ceil((view.forest+14)/CHUNK)
+    this.cachedView=view
+    const c=Math.floor(d/CHUNK),begin=c-(orbit?view.rear:driver?3:2)-(pad>0?1:0)
+    const end=c+Math.ceil((view.forest+14+pad)/CHUNK)
     this.landscape.warm(c)
     const eye=roadPoint(d)
     const angle=heading(d),fx=Math.sin(angle),fz=-Math.cos(angle)
@@ -190,7 +199,7 @@ export class Nature {
     this.mat.uniforms.woodAnchor.value.set(eye.x,eye.z)
     this.mat.uniforms.woodScale.value=density
     this.mat.uniforms.woodRange.value.set(view.limbs,view.crown*.59,view.crown,view.forest)
-    const rearTrees=orbit?view.back-10:driver?148:125
+    const rearTrees=(orbit?view.back-10:driver?148:125)+pad
     this.mat.uniforms.woodRear.value=rearTrees
     this.meadow.uniforms.grassRange.value=density
     for(const o of this.sets){o.count=0;o.short=0;o.casters=0}
@@ -200,11 +209,18 @@ export class Nature {
     const push=(items,j,id,band,skip=0)=>{
       if(length>=28400)throw Error('Visible vegetation exceeded the survey budget')
       const offset=length*STRIDE
-      for(let r=0;r<STRIDE;r++)selected[offset+r]=items[j+r]
+      selected.set(items.subarray(j,j+STRIDE),offset)
       if(skip)selected[offset+7]=skip
       selected[offset+19]=id
       passIndices[band][passCounts[band]++]=length++
     }
+    const maxGrass=29*density+6+pad,maxGrass2=maxGrass*maxGrass
+    const maxCrown=view.crown+13+pad,maxCrown2=maxCrown*maxCrown
+    const maxLimbs=view.limbs+9+pad
+    const maxStone=view.stone+9+pad,maxStone2=maxStone*maxStone
+    const maxForest=view.forest+11+pad,maxForest2=maxForest*maxForest
+    const maxVerge=36*view.verge,maxVergePad=maxVerge+9+pad,maxVerge2=maxVergePad*maxVergePad
+    const minForestNear=Math.max(0,12*density-8.8),minForestNear2=minForestNear*minForestNear
     this.groveWait=false
     this.groveSeen=this.landscape.revision
     for(let k=begin;k<=end;k++){
@@ -215,58 +231,61 @@ export class Nature {
         continue
       }
       const raw=this.landscape.get('grove',k)
-      const items=k*CHUNK>d+view.stone+20||(k+1)*CHUNK<d-view.stone-20?this.silhouettes(raw):raw
+      const items=k*CHUNK>d+view.stone+20+pad||(k+1)*CHUNK<d-view.stone-20-pad?this.silhouettes(raw):raw
       for(let j=0;j<items.length;j+=STRIDE){
-        const id=items[j+19],dx=items[j+12]-eye.x,dz=items[j+14]-eye.z
+        const id=items[j+19]
         // Sottobosco, Pietra and Argine are culled independently.
         if(id>=24)continue
+        const dx=items[j+12]-eye.x,dz=items[j+14]-eye.z
         const depth=dz*fz+dx*fx
         if(id===17){
           const ahead=items[j+15]-d
-          if(ahead< -rearTrees-8||ahead>view.forest+9)continue
-        }else if(!orbit&&depth< -(driver&&id<=8?81:44))continue
-        const range=Math.sqrt(dx*dx+dz*dz)
+          if(ahead< -rearTrees-8||ahead>view.forest+9+pad)continue
+        }else if(!orbit&&depth< -(driver&&id<=8?81:44)-pad)continue
+        const r2=dx*dx+dz*dz
         const offset=Math.abs(dx*fz-dz*fx)
         // The small understorey is not needed in a reflection or a cast
         // shadow. Discard only those patches safely outside the sight lines.
-        if(!orbit&&id>=9&&id<=16&&id!==14&&offset>aperture*(depth+13)+7)continue
-        if(!orbit&&id===17&&!driver&&range>155&&offset>aperture*(depth+25)+39)continue
+        if(!orbit&&id>=9&&id<=16&&id!==14&&offset>aperture*(depth+13+pad)+7)continue
+        if(!orbit&&id===17&&!driver&&r2>24025&&offset>aperture*(depth+25+pad)+39)continue
         let band=0
         if(id===23){
-          if(range>29*density+6||!orbit&&(depth< -10||offset>aperture*(depth+12)+5))continue
+          if(r2>maxGrass2||!orbit&&(depth< -10-pad||offset>aperture*(depth+12+pad)+5))continue
         }else if(id<=4){
-          if(range>view.crown+13)continue
+          if(r2>maxCrown2)continue
+          const range=Math.sqrt(r2)
           // Include the full reflection fade plus the movement between
           // population updates. A change of bucket has zero visible area.
-          band=range<19*density+8.8?0:range<32*density?1:2
-          if(!orbit&&depth< -32*density-6)continue
-          const hero=(orbit||depth>-15&&offset<aperture*(depth+14)+14)&&range<view.limbs+9
+          band=range<19*density+8.8+pad?0:range<32*density+pad?1:2
+          if(!orbit&&depth< -32*density-6-pad)continue
+          const hero=(orbit||depth>-15-pad&&offset<aperture*(depth+14+pad)+14)&&range<maxLimbs
           if(hero)push(items,j,id,band,2)
           push(items,j,id+18,band,hero?1:0)
           continue
         }else if(id<=8){
-          if(range>view.stone+9||(!orbit&&depth<(driver?-81:-29)))continue
+          if(r2>maxStone2||(!orbit&&depth<(driver?-81:-29)-pad))continue
+          const range=Math.sqrt(r2)
           // The mirror's last ten metres are invisible even when the
           // survey packet is a full update interval behind the camera.
-          band=range<53*density+9?0:range<88?1:2
+          band=range<53*density+9+pad?0:range<88+pad?1:2
           push(items,j,id,band)
           selected[(length-1)*STRIDE+3]=-view.stone
           continue
         }else if(id<=10){
-          const span=36*view.verge
-          if(range>span+9||!orbit&&depth< -14)continue
+          if(r2>maxVerge2||!orbit&&depth< -14-pad)continue
           push(items,j,id,band)
-          selected[(length-1)*STRIDE+3]=-span
+          selected[(length-1)*STRIDE+3]=-maxVerge
           continue
         }else if(id<=16){
           const span=(id===14?87:id===11?36:id===16?39:52)*view.verge
-          if(depth< -18&&!orbit||range>span+9)continue
+          const sp=span+9+pad
+          if(depth< -18-pad&&!orbit||r2>sp*sp)continue
           push(items,j,id,band)
           selected[(length-1)*STRIDE+3]=span
           continue
         }else{
-          if(range>view.forest+11||items[j+11]===0&&range<Math.max(0,12*density-8.8))continue
-          band=range<135?0:2
+          if(r2>maxForest2||items[j+11]===0&&r2<minForestNear2)continue
+          band=r2<18225?0:2
         }
         push(items,j,id,band)
       }

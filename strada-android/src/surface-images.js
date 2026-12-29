@@ -4,14 +4,20 @@ import {asset} from './asset.js'
 // Half-size base mip on handhelds. These are distant panoramas and the
 // architecture atlases, all addressed in continuous UV coordinates.
 // Leave road markings, near foliage, signage, paint and instruments alone.
-const compact=new Set(['luce.webp','tramonto.webp','aretes.webp','treeline.webp',
+const skyPanoramas=new Set(['luce.webp','tramonto.webp','aretes.webp'])
+const compact=new Set([...skyPanoramas,'treeline.webp',
   'villages.webp','stella.webp','bridges.webp','forte.webp','tunnels.webp'])
+const minimalExtra=new Set(['botany.webp'])
 
 export function handheld(coarse,width,height){
   return !!coarse&&Math.min(width,height)>0&&Math.min(width,height)<=960
 }
 export function mipSize(file,w,h,small,maxSide){
-  let shift=small&&compact.has(file)?1:0
+  const tier=typeof small==='number'?small:(small?1:0)
+  let shift=0
+  if(tier>=2&&skyPanoramas.has(file))shift=2
+  else if(tier>=1&&compact.has(file))shift=1
+  else if(tier>=2&&minimalExtra.has(file))shift=1
   while(Math.max(w,h)/2**shift>maxSide&&shift<12)shift++
   return [Math.max(1,w>>shift),Math.max(1,h>>shift)]
 }
@@ -19,7 +25,7 @@ export function mipSize(file,w,h,small,maxSide){
 const normal=new T.TextureLoader()
 const path=file=>asset('./surface/'+file)
 export function materialImage(file,bank){
-  if(!bank||!compact.has(file))return normal.loadAsync(path(file))
+  if(!bank||(!compact.has(file)&&!minimalExtra.has(file)))return normal.loadAsync(path(file))
   return bank.load(file)
 }
 const tick=()=>new Promise(resolve=>setTimeout(resolve,16))
@@ -30,16 +36,18 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,16))
 export class SurfaceImages {
   constructor(touch,index,maxSide,redraw,source=new T.ImageLoader(),smallOverride){
     this.touch=touch
-    this.small=smallOverride!==undefined?!!smallOverride:(touch&&index<=1)
+    const mode=smallOverride===undefined?(touch&&index<=1?1:0):Number(smallOverride)
+    this.tier=mode
+    this.small=mode>0
     this.maxSide=maxSide||8192
     this.redraw=redraw
     this.source=source
     this.items=[]
   }
-  async sample(file,small){
+  async sample(file,mode){
     const original=await this.source.loadAsync(path(file))
     const {width:w,height:h}=original
-    const [x,y]=mipSize(file,w,h,small,this.maxSide)
+    const [x,y]=mipSize(file,w,h,mode,this.maxSide)
     if((x!==w||y!==h)&&typeof createImageBitmap==='function'){
       try{
         const resized=await createImageBitmap(original,{
@@ -53,18 +61,19 @@ export class SurfaceImages {
     return {image:original,flipY:true}
   }
   async load(file){
-    const small=this.small
-    const data=await this.sample(file,small)
+    const mode=this.tier
+    const data=await this.sample(file,mode)
     const texture=new T.Texture(data.image)
     texture.flipY=data.flipY
     texture.needsUpdate=true
-    this.items.push({file,texture,small})
+    this.items.push({file,texture,tier:mode,small:mode>0})
     return texture
   }
   select(index,smallOverride){
-    const small=smallOverride!==undefined?!!smallOverride:(this.touch&&index<=1)
-    if(small===this.small)return
-    this.small=small
+    const mode=smallOverride===undefined?(this.touch&&index<=1?1:0):Number(smallOverride)
+    if(mode===this.tier)return
+    this.tier=mode
+    this.small=mode>0
     // Scrubbing through presets must not enqueue full texture sets.
     clearTimeout(this.timer)
     this.timer=setTimeout(()=>this.refresh(),550)
@@ -74,25 +83,26 @@ export class SurfaceImages {
     this.pending=true
     try{
       for(;;){
-        const small=this.small
+        const mode=this.tier
         for(const entry of this.items){
-          if(small!==this.small)break
-          if(entry.small===small)continue
+          if(mode!==this.tier)break
+          if(entry.tier===mode)continue
           let data
-          try{data=await this.sample(entry.file,small)}
+          try{data=await this.sample(entry.file,mode)}
           catch{continue} // Keep the resident version if connectivity drops.
-          if(small!==this.small){data.image.close?.();break}
+          if(mode!==this.tier){data.image.close?.();break}
           const t=entry.texture,old=t.image
           t.dispose()
           t.image=data.image
           t.flipY=data.flipY
           t.needsUpdate=true
-          entry.small=small
+          entry.tier=mode
+          entry.small=mode>0
           old.close?.()
           this.redraw?.()
           await tick()
         }
-        if(small===this.small)break
+        if(mode===this.tier)break
       }
     }finally{this.pending=false}
   }

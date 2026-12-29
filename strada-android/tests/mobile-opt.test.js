@@ -50,3 +50,19 @@ test('air.js and optics.js contain guarded mobile low-tier fast paths',()=>{
   assert.match(optics,/airQuality>=\.55&&lightUV\.z>\.3/)
   assert.match(optics,/int steps=airQuality<\.69\?6:/)
 })
+
+test('SurfaceImages tier 2 quarters giant sky panoramas and halves botany atlas while keeping tier 0 full-res',async ()=>{
+  const {mipSize}=await import('../src/surface-images.js')
+  assert.deepEqual(mipSize('luce.webp',6144,1536,0,8192),[6144,1536])
+  assert.deepEqual(mipSize('luce.webp',6144,1536,1,8192),[3072,768])
+  assert.deepEqual(mipSize('luce.webp',6144,1536,2,8192),[1536,384])
+  assert.deepEqual(mipSize('aretes.webp',8192,768,2,8192),[2048,192])
+  assert.deepEqual(mipSize('botany.webp',2048,2048,0,8192),[2048,2048])
+  assert.deepEqual(mipSize('botany.webp',2048,2048,1,8192),[2048,2048])
+  assert.deepEqual(mipSize('botany.webp',2048,2048,2,8192),[1024,1024])
+})
+
+test('Crinale clamps draw range beyond fog line on mobile Lite/Minimal views',()=>{
+  const crinale=readFileSync(new URL('../src/crinale.js',import.meta.url),'utf8')
+  assert.match(crinale,/view\.lite\?Math\.min\(3710,Math\.round\(view\.sight\*1\.45\)\):3710/)
+})

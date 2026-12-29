@@ -290,7 +290,7 @@ export class Strada {
       try{globalThis.AndroidBridge.setFrameRate(panel)}catch{}
     }
     if(!this.plan||q!==this.plan.profile||rate!==this.plan.rate){
-      const smallOverride=globalThis.AndroidBridge&&q===0?(this.detail>0):undefined
+      const smallOverride=globalThis.AndroidBridge&&q===0?this.detail:undefined
       g.images?.select(q,smallOverride)
       this.plan=resolutionPlan(profiles[q],g.canvas.clientWidth,g.canvas.clientHeight,devicePixelRatio,rate,!!g.handheld)
       Object.assign(this.plan,{profile:q,rate})
@@ -538,7 +538,7 @@ export class Strada {
     try{localStorage.setItem('rs-detail',String(step))}catch{}
     this.game.motion=this.prefs.motion&&!step
     if(this.prefs.quality===0){
-      this.game.images?.select(0,step>0)
+      this.game.images?.select(0,step)
       if(lighter&&this.plan){
         // The lighter world runs much cheaper per pixel; recover resolution
         // immediately so Lite/Minimal stays sharp instead of stuck blurry.

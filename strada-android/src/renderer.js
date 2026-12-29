@@ -125,7 +125,7 @@ export class Renderer {
     const touch=!!(globalThis.AndroidBridge||globalThis.matchMedia?.('(pointer:coarse)').matches||globalThis.matchMedia?.('(any-pointer:coarse)').matches)
     // Inside the Android app every device is a handheld GPU, whatever its CSS size.
     this.handheld=globalThis.AndroidBridge?true:handheld(touch,this.canvas.clientWidth,this.canvas.clientHeight)
-    const smallOverride=globalThis.AndroidBridge&&index===0?(detail>0):undefined
+    const smallOverride=globalThis.AndroidBridge&&index===0?(detail>=2?2:detail>=1?1:0):undefined
     const images=this.images=new SurfaceImages(this.handheld,index,this.r.capabilities.maxTextureSize,redraw,undefined,smallOverride)
     this.maxAniso=this.r.capabilities.getMaxAnisotropy?.()||4
     this.landscape=new Landscape()
@@ -186,6 +186,7 @@ export class Renderer {
     this.scene.add(villages.root,bridges.root,basin.root,cockpit.root,tunnels.root,funivia.root,stella.root)
     this.materials=surfaceMaterials(this.u)
     this.nature=new Nature(habitat,this.u,this.landscape,relief,strata,bankBeds)
+    this.nature.mobile=this.handheld
     this.nature.view=this.view
     this.nature.density=this.view.density
     this.u.sight.value=this.view.sight
@@ -213,6 +214,7 @@ export class Renderer {
     await this.changeCar(0)
     this.setupPost()
     this.applyAnisotropy(this.view)
+    this.applyTargetMips(this.view)
     this.resize()
     this.stream(0,true)
     notify()
@@ -279,6 +281,7 @@ export class Renderer {
       this.index=undefined
       this.force=true
       this.applyAnisotropy?.(view)
+      this.applyTargetMips?.(view)
     }
     this.nature.density=view.density
     if(!adaptive&&this.adaptive&&this.sunCache.resolution!==view.shadow)this.force=true
@@ -292,6 +295,17 @@ export class Renderer {
     this.scale=scale
     this.mirrorScale=mirrorScale
     this.resize()
+  }
+  applyTargetMips(view){
+    const mips=!view.lite
+    const filter=mips?T.LinearMipmapLinearFilter:T.LinearFilter
+    for(const rt of [this.mirrorTex,this.cubeTarget]){
+      const tex=rt?.texture
+      if(!tex||tex.generateMipmaps===mips)continue
+      tex.generateMipmaps=mips
+      tex.minFilter=filter
+      tex.needsUpdate=true
+    }
   }
   applyAnisotropy(view){
     if(!this.u||!this.r)return
@@ -662,9 +676,14 @@ export class Renderer {
     this.tunnels.update(d,this.view,around)
     this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)
     this.soil.update(this.landscape,d)
-    this.ivy.update(this.nature,d,around)
+    const minimal=!!this.view.lite&&this.view.probe<=96
+    this.ivy.root.visible=!minimal
+    this.understory.root.visible=!minimal
+    if(!minimal){
+      this.ivy.update(this.nature,d,around)
+      this.understory.update(this.nature,around,this.force,this.camera)
+    }
     this.sprigs.update(this.nature,around,this.force)
-    this.understory.update(this.nature,around,this.force,this.camera)
     this.riva.update(this.nature,around,this.force,this.camera)
     const request=this.sunCache.begin(d,this.lightMark,this.scale,this.u.clock.value,this.force,still||!!orbit)
     this.sunCache.advance(this.u,d,this.u.clock.value,!!request)
