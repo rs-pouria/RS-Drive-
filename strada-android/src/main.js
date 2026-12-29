@@ -72,6 +72,11 @@ function initialDetail(){
     const saved=localStorage.getItem('rs-detail')
     if(saved!==null)return clamp(Math.round(Number(saved))||0,0,2)
   }catch{}
+  try{
+    if(globalThis.AndroidBridge.isLowRam?.())return 2
+    const ram=Number(globalThis.AndroidBridge.getRamGb?.()||0)
+    if(ram>0)return ram<=3.2?2:ram<=4.8?1:0
+  }catch{}
   const memory=navigator.deviceMemory||4,cores=navigator.hardwareConcurrency||4
   return memory<=2||cores<=4?2:memory<=4?1:0
 }
@@ -148,7 +153,7 @@ export class Strada {
     const report=loaderProgress(loader,document.getElementById('loadMessage'),!!window.__stradaFiles)
     report(0,tr('Opening the route'))
     const game=this.game=new Renderer(canvas,v=>report(.54*v,tr(v<.49?'Loading the landscape':'Preparing the road')))
-    await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()}),this.trial.prepare(this.prefs.best,staging)])
+    await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()},this.detail),this.trial.prepare(this.prefs.best,staging)])
     this.hud.chart.attach(game)
     this.workTimer=new WorkTimer(game.r.getContext())
     const sample=this.audio.surfaceMaps(game.rig.u,game.r,game.funivia?.run)
@@ -285,7 +290,8 @@ export class Strada {
       try{globalThis.AndroidBridge.setFrameRate(panel)}catch{}
     }
     if(!this.plan||q!==this.plan.profile||rate!==this.plan.rate){
-      g.images?.select(q)
+      const smallOverride=globalThis.AndroidBridge&&q===0?(this.detail>0):undefined
+      g.images?.select(q,smallOverride)
       this.plan=resolutionPlan(profiles[q],g.canvas.clientWidth,g.canvas.clientHeight,devicePixelRatio,rate,!!g.handheld)
       Object.assign(this.plan,{profile:q,rate})
       this.autoScale=this.plan.initial
@@ -483,7 +489,10 @@ export class Strada {
     this.fps=1000*f.count/elapsed
     if(this.prefs.dynamic&&now>this.cooldown&&f.seconds>.59){
       let next=nextScale(this.autoScale,this.plan,f,target,this.workTimer.cost())
-      this.stepDetail(now,next,target)
+      if(this.stepDetail(now,next,target)){
+        this.resetStats()
+        return
+      }
       const android=!!globalThis.AndroidBridge
       // Every resolution change reallocates the offscreen targets, which is a
       // visible hitch on phone GPUs. Use coarse steps and change less often.
@@ -499,25 +508,44 @@ export class Strada {
     }
     this.resetStats()
   }
-  // Android only: when Auto already shades at its resolution floor and the
-  // drive still misses the frame budget, lighten the world itself one step.
-  // Remember the step per device so the next launch starts where it settled.
+  // Android only: when Auto already shades at its resolution floor (or suffers
+  // sustained severe frame drops without GPU timer queries), lighten the world
+  // one step. Remember the step per device so the next launch starts smoothly.
   stepDetail(now,next,target){
-    if(!globalThis.AndroidBridge||this.prefs.quality!==0||!this.prefs.dynamic||this.still)return
+    if(!globalThis.AndroidBridge||this.prefs.quality!==0||!this.prefs.dynamic||this.still)return false
     const floor=this.plan&&next<=this.plan.floor+.001
-    if(floor&&this.fps<target*.86){
+    const severe=this.fps<target*.55
+    if((floor&&this.fps<target*.86)||severe){
       this.slow=(this.slow||0)+1;this.quick=0
-      if(this.slow>=3&&this.detail<2)this.setDetail(this.detail+1,now)
+      const need=severe&&floor?1:severe?2:3
+      if(this.slow>=need&&this.detail<2){
+        this.setDetail(this.detail+1,now)
+        return true
+      }
     }else if(!floor&&this.fps>target*.97&&next>=this.plan.maxScale-.001){
       this.quick=(this.quick||0)+1;this.slow=0
-      if(this.quick>=25&&this.detail>0)this.setDetail(this.detail-1,now)
+      if(this.quick>=25&&this.detail>0){
+        this.setDetail(this.detail-1,now)
+        return true
+      }
     }else{this.slow=0;this.quick=0}
+    return false
   }
   setDetail(step,now){
+    const lighter=step>this.detail
     this.detail=step;this.slow=0;this.quick=0
     this.cooldown=now+2500
     try{localStorage.setItem('rs-detail',String(step))}catch{}
     this.game.motion=this.prefs.motion&&!step
+    if(this.prefs.quality===0){
+      this.game.images?.select(0,step>0)
+      if(lighter&&this.plan){
+        // The lighter world runs much cheaper per pixel; recover resolution
+        // immediately so Lite/Minimal stays sharp instead of stuck blurry.
+        const ceiling=(step>0&&profiles[0])?Math.min(this.plan.maxScale,step===1?.66:.56):this.plan.maxScale
+        this.autoScale=clamp(Math.max(this.autoScale,ceiling*.9),this.plan.floor,this.plan.maxScale)
+      }
+    }
     this.quality()
   }
   frame(now){

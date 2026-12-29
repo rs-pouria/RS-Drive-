@@ -199,9 +199,28 @@ class MainActivity : ComponentActivity() {
 
   // Match the panel to the game's frame cap so a 90/120 Hz screen does not
   // wake the WebView for frames the game will not present (less heat, steadier pacing).
+  // Selecting a matching 60 Hz display mode also helps OEM ROMs that ignore preferredRefreshRate.
   private fun applyPanelRate(fps: Int) {
     val target = if (fps <= 0) 0f else 60f
-    window.attributes = window.attributes.apply { preferredRefreshRate = target }
+    val attrs = window.attributes
+    attrs.preferredRefreshRate = target
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+      val display =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display
+        else @Suppress("DEPRECATION") windowManager.defaultDisplay
+      if (fps <= 0 || display == null) {
+        attrs.preferredDisplayModeId = 0
+      } else {
+        val current = display.mode
+        val mode60 =
+          display.supportedModes
+            .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+            .minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
+        attrs.preferredDisplayModeId =
+          if (mode60 != null && kotlin.math.abs(mode60.refreshRate - 60f) < 2.5f) mode60.modeId else 0
+      }
+    }
+    window.attributes = attrs
   }
 
   private fun applySystemBars(immersive: Boolean) {

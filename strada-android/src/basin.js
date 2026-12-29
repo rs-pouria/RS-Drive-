@@ -165,7 +165,7 @@ export function reflectionBudget(d,view,around){
   const close=!!ranges(d,bridges,108)
   const crossings=close||!!ranges(d,bridges,526)
   const level=view?.probe??256
-  const width=level>420?1056:level>340?884:level>285?736:level<224?392:524
+  const width=level>420?1056:level>340?884:level>285?736:level<=96?256:level<224?392:524
   const height=Math.round(width*.51)
   return {crossings,width,height,threshold:close?(around?1.69:12.96):crossings?121:351}
 }
@@ -205,8 +205,8 @@ class Basin{
     const q=reflectionBudget(u.odometer.value,view,all)
     const resize=q.width!==this.target.width||q.height!==this.target.height
     const fovChanged=Math.abs(c.fov-camera.fov-14)>1.52||Math.abs(c.aspect-camera.aspect)>.021
-    const loose=!view?.scale
-    if(!force&&!resize&&!fovChanged&&this.drawSpans===q.crossings&&delta<q.threshold*(loose?2.5:1)&&similarity>(loose?.994:.9987))return
+    const loose=!view?.scale||view?.lite
+    if(!force&&!resize&&!fovChanged&&this.drawSpans===q.crossings&&delta<q.threshold*(view?.lite?4:loose?2.5:1)&&similarity>(view?.lite?.988:loose?.994:.9987))return
     if(resize)this.target.setSize(q.width,q.height)
     this.drawSpans=q.crossings
     this.q.copy(camera.quaternion);this.lastPos.copy(eye)

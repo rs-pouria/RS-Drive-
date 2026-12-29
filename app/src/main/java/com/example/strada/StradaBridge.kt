@@ -66,4 +66,29 @@ class StradaBridge(
   fun setFrameRate(fps: Int) {
     onFrameRate(fps)
   }
+
+  /** Total physical RAM in gigabytes so Auto chooses the right first-launch tier. */
+  @JavascriptInterface
+  fun getRamGb(): Double {
+    return try {
+      val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        ?: return 0.0
+      val info = android.app.ActivityManager.MemoryInfo()
+      am.getMemoryInfo(info)
+      info.totalMem / (1024.0 * 1024.0 * 1024.0)
+    } catch (_: Exception) {
+      0.0
+    }
+  }
+
+  @JavascriptInterface
+  fun isLowRam(): Boolean {
+    return try {
+      val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        ?: return false
+      am.isLowRamDevice
+    } catch (_: Exception) {
+      false
+    }
+  }
 }

@@ -28,9 +28,9 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,16))
 // roughness or occlusion in alpha, independent of the RGB data.
 // Retain the reduced source so WebGL can restore it after a context loss.
 export class SurfaceImages {
-  constructor(touch,index,maxSide,redraw,source=new T.ImageLoader()){
+  constructor(touch,index,maxSide,redraw,source=new T.ImageLoader(),smallOverride){
     this.touch=touch
-    this.small=touch&&index<=1
+    this.small=smallOverride!==undefined?!!smallOverride:(touch&&index<=1)
     this.maxSide=maxSide||8192
     this.redraw=redraw
     this.source=source
@@ -61,8 +61,8 @@ export class SurfaceImages {
     this.items.push({file,texture,small})
     return texture
   }
-  select(index){
-    const small=this.touch&&index<=1
+  select(index,smallOverride){
+    const small=smallOverride!==undefined?!!smallOverride:(this.touch&&index<=1)
     if(small===this.small)return
     this.small=small
     // Scrubbing through presets must not enqueue full texture sets.

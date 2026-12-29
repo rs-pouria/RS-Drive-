@@ -1104,12 +1104,13 @@ export async function loadCockpit(u){
     cam.updateMatrixWorld()
     u.eyePos.value.copy(cam.position)
   }
-  function reflect(renderer,scene,s,car,force=false){
+  function reflect(renderer,scene,s,car,force=false,lite=false){
     const time=u.clock.value
-    if(!force&&time>=rearAt&&time-rearAt<.054&&Math.abs(rearD-s.d)<5)return
+    const minInterval=lite?.12:.054,minDist=lite?14:5
+    if(!force&&time>=rearAt&&time-rearAt<minInterval&&Math.abs(rearD-s.d)<minDist)return
     const width=renderer.domElement?.width??0
-    const px=force||width>=1920?672:width>=1100?504:336
-    if(rearMap.width!==px)rearMap.setSize(px,px*2/7)
+    const px=force?672:lite?224:width>=1920?672:width>=1100?504:336
+    if(rearMap.width!==px)rearMap.setSize(px,Math.round(px*2/7))
     rearCam.position.set(0,1.117,2.067).applyQuaternion(car.quaternion).add(car.position)
     rearCam.quaternion.copy(car.quaternion).multiply(spin.setFromEuler(backward))
     rearCam.updateMatrixWorld()

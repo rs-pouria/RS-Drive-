@@ -69,9 +69,14 @@ export function effectPlan(view,scale,adaptive,exportPixels=0){
 // invalidate that projection ahead of the normal multi-frame cadence.
 // Refresh one face of the body probe on a different frame. A shadow
 // refresh can borrow the spare slot, unless motion forces a refresh.
-export function reflectionSchedule(frame,skip,moving,busy,roadTravel,headingChange,paintTravel,roadAge,paintAge){
+export function reflectionSchedule(frame,skip,moving,busy,roadTravel,headingChange,paintTravel,roadAge,paintAge,lite=false){
   if(!moving)return (Number(!skip||frame%2===0||roadTravel>1.636||headingChange>.072))|
     (Number(paintTravel>.38&&(!skip||frame%2===1||paintTravel>1.795))<<1)
+  if(lite){
+    const road=roadTravel>7.5||headingChange>.09||roadAge>=6||roadAge>=4&&!busy
+    const paint=paintTravel>8.||paintTravel>1.2&&(paintAge>=6||paintAge>=3&&!road&&!busy)
+    return Number(road)|(Number(paint)<<1)
+  }
   const road=roadTravel>3.1||headingChange>.052||roadAge>=4||roadAge>=3&&!busy
   const paint=paintTravel>3.77||paintTravel>.62&&(paintAge>=4||paintAge>=2&&!road&&!busy)
   return Number(road)|(Number(paint)<<1)

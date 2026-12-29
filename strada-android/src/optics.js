@@ -130,7 +130,7 @@ const resolve=/*glsl*/`
     else if(raw.a<.95)history*=.39;
     vec2 old=.5+prev.xy/max(.00001,prev.w)*.5;
     vec4 then=texture2D(accumulated,old);
-    if(raw.a<.39&&history>.0){
+    if(raw.a<.39&&history>.0&&airQuality>=.55){
       then.rgb=mix(then.rgb,lacquerHistory(old),.833);
     }
     if(infinite){
@@ -141,7 +141,7 @@ const resolve=/*glsl*/`
     float near=encodeDepth(prev.z/max(.00001,prev.w)*.5+.5);
     float diff=abs(near-then.a);
     history*=1.-smoothstep(.006+near*.018,.028+near*.075,diff);
-    history*=sat(min(min(old.x,1.-old.x),min(old.y,1.-old.y))*93.);
+    history*=sat(min(min(old.x,1.-old.x),min(1.-old.y,old.y))*93.);
     vec3 center=mix((boxMin+boxMax)*.5,avg*.692+C*.308,.244);
     vec3 halfRange=(boxMax-boxMin)*.517+.007;
     vec3 from=then.rgb-center;
@@ -151,20 +151,24 @@ const resolve=/*glsl*/`
     history*=1.-.41*smoothstep(1.31,5.,peak);
     vec3 base=C;
     if(contrast>.056){
-      vec3 NW=texture2D(mainColor,uv0+v-h).rgb;
-      vec3 NE=texture2D(mainColor,uv0+v+h).rgb;
-      vec3 SW=texture2D(mainColor,uv0-v-h).rgb;
-      vec3 SE=texture2D(mainColor,uv0-v+h).rgb;
-      vec2 dir=vec2(lum(SW+SE-NW-NE),lum(NW+SW-NE-SE));
-      float guard=max(.025,lum(NW+NE+SW+SE)*.024);
-      dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+guard),vec2(-7.),vec2(7.))*px;
-      vec3 a=(texture2D(mainColor,uv0+dir*.167).rgb+texture2D(mainColor,uv0-dir*.167).rgb)*.5;
-      vec3 b=.5*a+.25*(texture2D(mainColor,uv0+dir*.5).rgb+texture2D(mainColor,uv0-dir*.5).rgb);
-      float y=lum(b);
-      vec3 edge=y<lum(boxMin)||y>lum(boxMax)?a:b;
-      float isolated=smoothstep(.22,.6,abs(lum(C-avg)));
-      edge=mix(edge,avg,isolated*.14);
-      base=mix(C,edge,smoothstep(.056,.196,contrast)*(.878-.674*history)*(raw.a<.39?.76:1.));
+      if(airQuality<.55){
+        base=mix(C,avg,smoothstep(.056,.22,contrast)*(.46-.32*history));
+      }else{
+        vec3 NW=texture2D(mainColor,uv0+v-h).rgb;
+        vec3 NE=texture2D(mainColor,uv0+v+h).rgb;
+        vec3 SW=texture2D(mainColor,uv0-v-h).rgb;
+        vec3 SE=texture2D(mainColor,uv0-v+h).rgb;
+        vec2 dir=vec2(lum(SW+SE-NW-NE),lum(NW+SW-NE-SE));
+        float guard=max(.025,lum(NW+NE+SW+SE)*.024);
+        dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+guard),vec2(-7.),vec2(7.))*px;
+        vec3 a=(texture2D(mainColor,uv0+dir*.167).rgb+texture2D(mainColor,uv0-dir*.167).rgb)*.5;
+        vec3 b=.5*a+.25*(texture2D(mainColor,uv0+dir*.5).rgb+texture2D(mainColor,uv0-dir*.5).rgb);
+        float y=lum(b);
+        vec3 edge=y<lum(boxMin)||y>lum(boxMax)?a:b;
+        float isolated=smoothstep(.22,.6,abs(lum(C-avg)));
+        edge=mix(edge,avg,isolated*.14);
+        base=mix(C,edge,smoothstep(.056,.196,contrast)*(.878-.674*history)*(raw.a<.39?.76:1.));
+      }
     }
     gl_FragColor=vec4(mix(base,prevRGB,history),encodeDepth(z));
   }
@@ -191,19 +195,26 @@ const isolate=/*glsl*/`
 const scatter=/*glsl*/`
   void main(){
     vec2 h=vec2(smallPixel.x,0.),v=vec2(0.,smallPixel.y),uv=uv0;
-    vec3 c=texture2D(bright,uv).rgb*.134;
-    c+=.106*(texture2D(bright,uv+h*1.62).rgb+texture2D(bright,uv-h*1.62).rgb+
-       texture2D(bright,uv+v*1.62).rgb+texture2D(bright,uv-v*1.62).rgb);
-    c+=.077*(texture2D(bright,uv+(h+v)*1.45).rgb+texture2D(bright,uv-(h+v)*1.45).rgb+
-       texture2D(bright,uv+(h-v)*1.45).rgb+texture2D(bright,uv-(h-v)*1.45).rgb);
-    c+=.0335*(texture2D(bright,uv+h*4.).rgb+texture2D(bright,uv-h*4.).rgb+
-       texture2D(bright,uv+v*4.).rgb+texture2D(bright,uv-v*4.).rgb);
+    vec3 c;
+    if(airQuality<.65){
+      c=texture2D(bright,uv).rgb*.26;
+      c+=.185*(texture2D(bright,uv+(h+v)*1.45).rgb+texture2D(bright,uv-(h+v)*1.45).rgb+
+        texture2D(bright,uv+(h-v)*1.45).rgb+texture2D(bright,uv-(h-v)*1.45).rgb);
+    }else{
+      c=texture2D(bright,uv).rgb*.134;
+      c+=.106*(texture2D(bright,uv+h*1.62).rgb+texture2D(bright,uv-h*1.62).rgb+
+         texture2D(bright,uv+v*1.62).rgb+texture2D(bright,uv-v*1.62).rgb);
+      c+=.077*(texture2D(bright,uv+(h+v)*1.45).rgb+texture2D(bright,uv-(h+v)*1.45).rgb+
+         texture2D(bright,uv+(h-v)*1.45).rgb+texture2D(bright,uv-(h-v)*1.45).rgb);
+      c+=.0335*(texture2D(bright,uv+h*4.).rgb+texture2D(bright,uv-h*4.).rgb+
+         texture2D(bright,uv+v*4.).rgb+texture2D(bright,uv-v*4.).rgb);
+    }
     float acc=0.;
     vec2 ray=lightUV.xy-uv;
     float distance2=dot(ray*vec2(aspect,1.),ray*vec2(aspect,1.));
-    if(lightUV.z>.3&&distance2<1.6&&nightfall<.95&&inside<.995&&weatherRain<.995){
+    if(airQuality>=.55&&lightUV.z>.3&&distance2<1.6&&nightfall<.95&&inside<.995&&weatherRain<.995){
       float t0=noise(gl_FragCoord.xy)-.5;
-      int steps=airQuality<.746?10:airQuality<.87?14:18;
+      int steps=airQuality<.69?6:airQuality<.746?10:airQuality<.87?14:18;
       float stride=18./float(steps);
       vec2 stepRay=ray/float(steps);
       vec2 sampleAt=uv+stepRay*(.63+t0);
@@ -255,7 +266,7 @@ const final=/*glsl*/`
     float vig=dot(off,off);
     vec2 p=smallPixel*.81;
     vec4 aura=texture2D(veil,uv);
-    aura=aura*.4+(texture2D(veil,uv+p)+texture2D(veil,uv-p)+
+    if(airQuality>=.65)aura=aura*.4+(texture2D(veil,uv+p)+texture2D(veil,uv-p)+
       texture2D(veil,uv+vec2(-p.x,p.y))+texture2D(veil,uv+vec2(p.x,-p.y)))*.15;
     vec3 glow=texture2D(bright,uv).rgb;
     float lightRed=max(0.,aura.r-aura.g);

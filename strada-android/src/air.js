@@ -80,12 +80,12 @@ export const airPass=/*glsl*/`
     // The scattering integral must follow the same two light maps as
     // the road. Changing the light projection instantly left a flash in
     // the sky every 20 metres. The two sets of taps now share one budget.
-    int probes=airQuality<.69?10:airQuality<.84?14:airQuality<.93?18:22;
+    int probes=airQuality<.69?6:airQuality<.84?14:airQuality<.93?18:22;
     float weight=shadeHistory;
     float sum;
-    if(weight<=.001){
+    if(weight<=.001||airQuality<.69&&weight<.5){
       sum=lightPath(shadeDepth,viewToLight,ray,seed,probes);
-    }else if(weight>=.999){
+    }else if(weight>=.999||airQuality<.69){
       sum=lightPath(shadeLast,viewToPreviousLight,ray,seed,probes);
     }else{
       int now=probes,prior=probes;
@@ -115,11 +115,11 @@ export const airPass=/*glsl*/`
     vec3 positionVS=vec3((uv0*2.-1.+viewShift)*viewExtent,-1.)*linear;
     float seed=fract(noise(gl_FragCoord.xy)+framePhase*.68513);
     float ao=0.;
-    if(linear<67.&&airQuality>.57)ao=cavity(positionVS,seed);
-    float fog=shafts(normalize(positionVS),length(positionVS),seed);
+    if(linear<67.&&airQuality>.63)ao=cavity(positionVS,seed);
+    float fog=airQuality<.55?0.:shafts(normalize(positionVS),length(positionVS),seed);
     float depth=encodeDepth(z);
     vec2 now=vec2(ao,fog);
-    if(carry>0.){
+    if(carry>0.&&airQuality>=.55){
       vec4 clip=toClip(uv0,z);
       float tag=texture2D(mainColor,uv0).a;
       vec4 prev=z>=1.?skyFlow*clip:worldFlow*clip;
@@ -145,6 +145,7 @@ export const applyAir=/*glsl*/`
     return vec3(m.xy,1.)*weight;
   }
   vec2 nearby(vec2 uv,float depth){
+    if(airQuality<.55)return vec2(0.);
     vec2 tap=airPixel*.698;
     vec3 samples=airTap(uv,depth)*1.324;
     if(airQuality<.69){

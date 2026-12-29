@@ -121,11 +121,13 @@ export class Renderer {
     this.headlightMode=0
     this.lens=new PhotoLens()
   }
-  async prepare(index=0,redraw){
+  async prepare(index=0,redraw,detail=0){
     const touch=!!(globalThis.AndroidBridge||globalThis.matchMedia?.('(pointer:coarse)').matches||globalThis.matchMedia?.('(any-pointer:coarse)').matches)
     // Inside the Android app every device is a handheld GPU, whatever its CSS size.
     this.handheld=globalThis.AndroidBridge?true:handheld(touch,this.canvas.clientWidth,this.canvas.clientHeight)
-    const images=this.images=new SurfaceImages(this.handheld,index,this.r.capabilities.maxTextureSize,redraw)
+    const smallOverride=globalThis.AndroidBridge&&index===0?(detail>0):undefined
+    const images=this.images=new SurfaceImages(this.handheld,index,this.r.capabilities.maxTextureSize,redraw,undefined,smallOverride)
+    this.maxAniso=this.r.capabilities.getMaxAnisotropy?.()||4
     this.landscape=new Landscape()
     this.landscape.warm(0)
     let count=0
@@ -210,6 +212,7 @@ export class Renderer {
     this.data[0]=data
     await this.changeCar(0)
     this.setupPost()
+    this.applyAnisotropy(this.view)
     this.resize()
     this.stream(0,true)
     notify()
@@ -275,6 +278,7 @@ export class Renderer {
       this.landscape.configure(view)
       this.index=undefined
       this.force=true
+      this.applyAnisotropy?.(view)
     }
     this.nature.density=view.density
     if(!adaptive&&this.adaptive&&this.sunCache.resolution!==view.shadow)this.force=true
@@ -288,6 +292,31 @@ export class Renderer {
     this.scale=scale
     this.mirrorScale=mirrorScale
     this.resize()
+  }
+  applyAnisotropy(view){
+    if(!this.u||!this.r)return
+    const max=this.maxAniso||4
+    const tier=view.lite?0:view.scale>1?2:1
+    if(this.anisoTier===tier)return
+    this.anisoTier=tier
+    const roadAniso=tier===0?1:tier===2?Math.min(8,max):Math.min(4,max)
+    const propAniso=tier===0?1:tier===2?Math.min(4,max):Math.min(2,max)
+    const gl=this.r.getContext()
+    const ext=this.r.extensions?.get?.('EXT_texture_filter_anisotropic')
+    const apply=(keys,value)=>{
+      for(const k of keys){
+        const tex=this.u[k]?.value
+        if(!tex?.isTexture||tex.anisotropy===value)continue
+        tex.anisotropy=value
+        const props=this.r.properties?.get?.(tex)
+        if(ext&&props?.__webglTexture){
+          this.r.state?.bindTexture(gl.TEXTURE_2D,props.__webglTexture)
+          gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,value)
+        }
+      }
+    }
+    apply(['weather','chip'],roadAniso)
+    apply(['bark','schist','slate'],propAniso)
   }
   resize(exportPixels=0){
     this.width=Math.max(2,this.canvas.clientWidth);this.height=Math.max(2,this.canvas.clientHeight)
@@ -538,13 +567,15 @@ export class Renderer {
     this.sky.visible=true
     if(plan.complete(u))this.lightMark=plan.anchor
   }
-  reflections(d){
+  reflections(d,full=false){
     this.u.passId.value=2
     this.visible(d,106,144)
     const cube=this.cubeCam
     cube.position.copy(this.car.position);cube.position.y+=1.224
     this.nature.selectPass(2)
-    if(this.force||Math.abs(this.probeMark-d)>28){
+    // Never dump all 6 cube-map faces into one driving frame after a hitch
+    // or high-speed jump; roll through faces smoothly unless cutting/parked.
+    if(this.force||full&&Math.abs(this.probeMark-d)>28){
       cube.update(this.r,this.scene)
       this.nextFace=0
     }else{
@@ -649,9 +680,9 @@ export class Renderer {
     const moving=this.adaptive&&skip&&(this.handheld||this.scale<.842)&&this.interleave!==false
     const schedule=reflectionSchedule(this.frame,skip,moving,!!request,
       Math.abs(this.mirrorMark-d),Math.abs(s.yaw-this.mirrorYaw),Math.abs(this.probeMark-d),
-      this.frame-this.roadFrame,this.frame-this.paintFrame)
+      this.frame-this.roadFrame,this.frame-this.paintFrame,!!this.view.lite)
     if(this.force||schedule&2){
-      this.reflections(d)
+      this.reflections(d,still||!!orbit)
       this.paintFrame=this.frame
     }
     if((reframe||(schedule&1))&&this.u.damp.value>.001){
@@ -666,7 +697,7 @@ export class Renderer {
     if(this.cockpit.root.visible){
       this.visible(d,165,102)
       this.nature.selectPass(1)
-      this.cockpit.reflect(this.r,this.scene,s,this.car,reframe)
+      this.cockpit.reflect(this.r,this.scene,s,this.car,reframe,!!this.view.lite)
       // Auto's zero is a request for the adaptive atlas, not unlit trim.
       const sunWidth=this.view.shadow||this.shadowTex?.width||0
       this.cockpit.sunMap.update(this.r,moving?Math.min(2048,sunWidth):sunWidth,!!orbit,reframe,moving)
