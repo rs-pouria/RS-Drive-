@@ -287,8 +287,10 @@ void main(){
       focus=1./(1.+vec2(523.,2450.)*min(.029,spread));
     }
   #endif
-  float gloss=pow(ndh,523.*focus.x)*1.17*focus.x+pow(ndh,2450.*focus.y)*4.6*focus.y;
-  color+=keyLight*shade*spec*(pow(ndh,38.)*(.23+.872*satin)+gloss*(1.-satin*.957));
+  if(shade>.0001&&spec>.0001){
+    float gloss=pow(ndh,523.*focus.x)*1.17*focus.x+pow(ndh,2450.*focus.y)*4.6*focus.y;
+    color+=keyLight*shade*spec*(pow(ndh,38.)*(.23+.872*satin)+gloss*(1.-satin*.957));
+  }
   if(under>.01){
     // Pairs of ceiling lights above the lane at eight-metre intervals.
     float station=odometer+dot(P-playerPos,playerDir);
@@ -305,13 +307,15 @@ void main(){
     color+=shine*soft*coat*smoothstep(.11,.384,R.y)*1.61;
   }
 #ifndef LITE
-  vec3 wet=textureLod(probe,reflect(-V,microN),.87).rgb;
-  float keySpec=pow(sat(dot(microN,H)),88.)*shade;
-  float beadGlint=pow(sat(dot(microN,normalize(vec3(-.69,.67,.316)))),13.);
-  // A low-angle bead picks up the sky, but its centre still carries
-  // the pigment of the door beneath the water. Use the same key shadow.
-  vec3 meniscus=wet*(.237+f*.388)+keyLight*(1.576*keySpec+.154*beadGlint);
-  color=mix(color,color*(.654-.152*f)+meniscus,drip);
+  if(drip>.001){
+    vec3 wet=textureLod(probe,reflect(-V,microN),.87).rgb;
+    float keySpec=pow(sat(dot(microN,H)),88.)*shade;
+    float beadGlint=pow(sat(dot(microN,normalize(vec3(-.69,.67,.316)))),13.);
+    // A low-angle bead picks up the sky, but its centre still carries
+    // the pigment of the door beneath the water. Use the same key shadow.
+    vec3 meniscus=wet*(.237+f*.388)+keyLight*(1.576*keySpec+.154*beadGlint);
+    color=mix(color,color*(.654-.152*f)+meniscus,drip);
+  }
   float right=smoothstep(-.4,.4,vLocal.x);
   float dirt=mix(coatState.y,coatState.z,right);
   float caked=mix(sillState.x,sillState.y,right);

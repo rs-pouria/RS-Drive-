@@ -3,7 +3,6 @@ package com.example
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color as AndroidColor
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -20,18 +19,26 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.strada.StradaAssetInterceptor
 import com.example.strada.StradaBridge
+import com.example.ui.theme.StradaObsidian
+import com.example.ui.theme.StradaTheme
 
 class MainActivity : ComponentActivity() {
   private var webView: WebView? = null
   private var immersiveFullscreen: Boolean = true
-  private var appliedPanelFps: Int = -1
-  private var appliedModeId: Int = -1
 
   private val backCallback =
     object : OnBackPressedCallback(true) {
@@ -42,9 +49,7 @@ class MainActivity : ComponentActivity() {
           onBackPressedDispatcher.onBackPressed()
           return
         }
-        wv.evaluateJavascript(
-          "Boolean(window.__stradaApp && window.__stradaApp.handleAndroidBack())",
-        ) { result ->
+        wv.evaluateJavascript("Boolean(window.__stradaApp && window.__stradaApp.handleAndroidBack())") { result ->
           if (result != "true") {
             isEnabled = false
             onBackPressedDispatcher.onBackPressed()
@@ -56,7 +61,6 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    window.setBackgroundDrawable(ColorDrawable(AndroidColor.parseColor("#101316")))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
       window.attributes =
         window.attributes.apply {
@@ -68,9 +72,14 @@ class MainActivity : ComponentActivity() {
     applySystemBars(immersiveFullscreen)
     onBackPressedDispatcher.addCallback(this, backCallback)
 
-    // Host WebView directly without a Compose wrapper for faster startup and lower overhead.
-    val wv = createStradaWebView()
-    setContentView(wv)
+    setContent {
+      StradaTheme {
+        StradaGameSurface(
+          modifier = Modifier.fillMaxSize().background(StradaObsidian).testTag("strada_webview"),
+          createWebView = { createStradaWebView() },
+        )
+      }
+    }
   }
 
   @SuppressLint("SetJavaScriptEnabled")
@@ -107,6 +116,7 @@ class MainActivity : ComponentActivity() {
       settings.apply {
         javaScriptEnabled = true
         domStorageEnabled = true
+        databaseEnabled = true
         mediaPlaybackRequiresUserGesture = false
         useWideViewPort = true
         loadWithOverviewMode = true
@@ -116,8 +126,7 @@ class MainActivity : ComponentActivity() {
         allowFileAccess = false
         allowContentAccess = false
         mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-        // Assets are served directly from inside the APK; skip duplicating them into HTTP disk cache.
-        cacheMode = WebSettings.LOAD_NO_CACHE
+        cacheMode = WebSettings.LOAD_DEFAULT
       }
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
@@ -172,8 +181,7 @@ class MainActivity : ComponentActivity() {
         object : WebChromeClient() {
           override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
             if (consoleMessage != null) {
-              val msg =
-                "${consoleMessage.message()} (${consoleMessage.sourceId()}:${consoleMessage.lineNumber()})"
+              val msg = "${consoleMessage.message()} (${consoleMessage.sourceId()}:${consoleMessage.lineNumber()})"
               when (consoleMessage.messageLevel()) {
                 ConsoleMessage.MessageLevel.ERROR -> Log.e("StradaWeb", msg)
                 ConsoleMessage.MessageLevel.WARNING -> Log.w("StradaWeb", msg)
@@ -189,39 +197,15 @@ class MainActivity : ComponentActivity() {
     }
   }
 
-  // Match the panel to the game's frame cap so a 90/120 Hz screen does not wake WebView
-  // for unused refreshes. Skip updating window.attributes if unchanged to avoid OEM ROM flicker.
+  private var appliedPanelFps: Int = -1
+
+  // Match the panel to the game's frame cap so a 90/120 Hz screen does not
+  // wake the WebView for frames the game will not present (less heat, steadier pacing).
   private fun applyPanelRate(fps: Int) {
     val targetFps = if (fps <= 0) 0 else 60
-    var modeId = 0
-    if (targetFps > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-      val display =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display
-        else @Suppress("DEPRECATION") windowManager.defaultDisplay
-      if (display != null) {
-        val current = display.mode
-        val mode60 =
-          display.supportedModes
-            .filter {
-              it.physicalWidth == current.physicalWidth &&
-                it.physicalHeight == current.physicalHeight
-            }
-            .minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
-        modeId =
-          if (mode60 != null && kotlin.math.abs(mode60.refreshRate - 60f) < 2.5f) mode60.modeId
-          else 0
-      }
-    }
-    if (appliedPanelFps == targetFps && appliedModeId == modeId) return
+    if (appliedPanelFps == targetFps) return
     appliedPanelFps = targetFps
-    appliedModeId = modeId
-
-    val attrs = window.attributes
-    attrs.preferredRefreshRate = if (targetFps == 0) 0f else 60f
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-      attrs.preferredDisplayModeId = modeId
-    }
-    window.attributes = attrs
+    window.attributes = window.attributes.apply { preferredRefreshRate = if (targetFps == 0) 0f else 60f }
   }
 
   private fun applySystemBars(immersive: Boolean) {
@@ -244,29 +228,8 @@ class MainActivity : ComponentActivity() {
     }
   }
 
-  override fun onTrimMemory(level: Int) {
-    super.onTrimMemory(level)
-    if (level >= TRIM_MEMORY_RUNNING_LOW) {
-      webView?.evaluateJavascript(
-        "window.__stradaApp && window.__stradaApp.onMemoryPressure($level)",
-        null,
-      )
-    }
-  }
-
-  override fun onLowMemory() {
-    super.onLowMemory()
-    webView?.evaluateJavascript(
-      "window.__stradaApp && window.__stradaApp.onMemoryPressure(80)",
-      null,
-    )
-  }
-
   override fun onPause() {
-    webView?.evaluateJavascript(
-      "window.__stradaApp && window.__stradaApp.audio && window.__stradaApp.audio.sleep(true)",
-      null,
-    )
+    webView?.evaluateJavascript("window.__stradaApp && window.__stradaApp.audio && window.__stradaApp.audio.sleep(true)", null)
     webView?.onPause()
     super.onPause()
   }
@@ -274,10 +237,7 @@ class MainActivity : ComponentActivity() {
   override fun onResume() {
     super.onResume()
     webView?.onResume()
-    webView?.evaluateJavascript(
-      "if(!document.hidden&&window.__stradaApp&&window.__stradaApp.audio)window.__stradaApp.audio.sleep(false)",
-      null,
-    )
+    webView?.evaluateJavascript("if(!document.hidden&&window.__stradaApp&&window.__stradaApp.audio)window.__stradaApp.audio.sleep(false)", null)
     applySystemBars(immersiveFullscreen)
   }
 
@@ -290,5 +250,18 @@ class MainActivity : ComponentActivity() {
     }
     webView = null
     super.onDestroy()
+  }
+}
+
+@Composable
+fun StradaGameSurface(
+  modifier: Modifier = Modifier,
+  createWebView: () -> WebView,
+) {
+  Box(modifier = modifier) {
+    AndroidView(
+      factory = { createWebView() },
+      modifier = Modifier.fillMaxSize(),
+    )
   }
 }

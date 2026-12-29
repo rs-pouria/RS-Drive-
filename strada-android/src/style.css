@@ -22,8 +22,6 @@
  font-family:'Vazirmatn',Bahnschrift,"Arial Narrow","Segoe UI",Arial,sans-serif;font-synthesis:style weight;
  font-weight:400;color:var(--white);background:#101316;
 }
-[data-lang="fa"] h1,[data-lang="fa"] .row,[data-lang="fa"] .settingTabs button,[data-lang="fa"] .optionHelp,[data-lang="fa"] .objectiveTitle,[data-lang="fa"] .nextLeg,[data-lang="fa"] #loadMessage,[data-lang="fa"] .routeName,[data-lang="fa"] .photoNote,[data-lang="fa"] .detail{letter-spacing:0!important;text-transform:none!important}
-[data-lang="fa"] .panel h1{transform:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;touch-action:none;overscroll-behavior:none;user-select:none}
 [hidden]{display:none!important}
@@ -40,7 +38,7 @@ svg{display:block;flex-shrink:0}
  --margin:clamp(23px,4.7vw,140px);
  position:absolute;z-index:5;pointer-events:none;overflow:hidden;
  background:#0b0f12;transition:opacity .42s ease;isolation:isolate;
- font-family:Bahnschrift,"Segoe UI",Arial,sans-serif;
+ font-family:'Vazirmatn',Bahnschrift,"Segoe UI",Arial,sans-serif;
 }
 #plates,#plates:after,.plate{position:absolute;inset:0;width:100%;height:100%}
 #plates{z-index:-1;background:#0b0f12}
@@ -107,7 +105,7 @@ svg{display:block;flex-shrink:0}
 }
 #hud:before{content:"";position:absolute;inset:0 auto auto 0;width:min(49vw,39em);height:calc(6em + var(--bottom));font-size:var(--type);background:radial-gradient(ellipse at 12% 9%,#07111ac2 0%,#09111882 31%,#09111833 60%,transparent 73%);z-index:-1}
 #hud button{pointer-events:auto}
-kbd{font:450 1em/1 Bahnschrift,"Segoe UI",sans-serif;display:inline-flex;align-items:center;justify-content:center;min-width:1.75em;height:1.68em;padding:.1em .36em 0;border:1px solid #ffffff94;border-radius:.28em;color:#fff;letter-spacing:.01em}
+kbd{font:450 1em/1 'Vazirmatn',Bahnschrift,"Segoe UI",sans-serif;display:inline-flex;align-items:center;justify-content:center;min-width:1.75em;height:1.68em;padding:.1em .36em 0;border:1px solid #ffffff94;border-radius:.28em;color:#fff;letter-spacing:.01em}
 .objective{position:absolute;top:var(--bottom);left:var(--edge);font-size:var(--type);display:flex;align-items:flex-start;gap:1.22em;white-space:nowrap;line-height:1.16}
 .routeUnit{position:relative;min-width:11.4em}
 .objectiveTitle{display:flex;align-items:center;gap:1.08em}
@@ -129,9 +127,11 @@ kbd{font:450 1em/1 Bahnschrift,"Segoe UI",sans-serif;display:inline-flex;align-i
 .inEvent .corner:before{background:radial-gradient(ellipse at 73% 31%,#06090c98 7%,#06090c55 41%,transparent 70%)}
 .quick{display:flex;align-items:center;gap:.24em;margin-top:-.46em;margin-right:-.45em;height:2.08em;filter:drop-shadow(0 1px 3px #0a1013aa);transition:opacity .28s ease}
 .quick i{height:.84em;width:1px;background:#ffffff73}
-.quick button{display:grid;place-items:center;width:2em;height:2.08em;transition:scale .16s var(--ease),color .16s ease;pointer-events:auto}
+.quick button{display:grid;place-items:center;width:2em;height:2.08em;transition:scale .16s var(--ease),color .16s ease,opacity .16s ease;pointer-events:auto}
 .quick button svg{width:1em;height:1em}
 .quick button:last-of-type svg{width:.91em;height:.91em}
+.quick #lights.lit{color:var(--accent)}
+.quick #lights.manualOff{opacity:.5}
 .quick .tapCamera{display:none}
 @media (pointer:fine){.rolling .quick:not(:hover):not(:focus-within){opacity:.61}}
 #timer{display:grid;justify-items:end;font-variant-numeric:tabular-nums;gap:.27em;position:relative}
@@ -145,7 +145,7 @@ kbd{font:450 1em/1 Bahnschrift,"Segoe UI",sans-serif;display:inline-flex;align-i
 #map{display:block;width:100%;height:100%}
 .instruments{width:1em;height:1em;bottom:calc(var(--bottom)*.52);right:calc(var(--edge)*.75);font-size:var(--dial);text-align:center;line-height:1;isolation:isolate}
 .instruments:before{content:"";position:absolute;inset:-15%;background:radial-gradient(circle,#080e14a6 0%,#0d131892 30%,#0e121763 45%,transparent 61%);z-index:-1}
-.rpm{position:absolute;inset:0;width:100%;height:100%;font-family:Bahnschrift,"Segoe UI",sans-serif}
+.rpm{position:absolute;inset:0;width:100%;height:100%;font-family:'Vazirmatn',Bahnschrift,"Segoe UI",sans-serif}
 #speed{position:absolute;width:1px;height:1px;white-space:nowrap;clip-path:inset(50%);overflow:hidden}
 #gear,#speedFace,#units,.assists{position:absolute;left:50%;transform:translate(-50%,-50%)}
 #gear{top:29.9%;min-width:1.34em;height:1.28em;padding:.089em .17em 0;font-weight:350;font-size:.093em;border:1px solid #ffffff91;border-radius:.15em;display:grid;place-items:center}

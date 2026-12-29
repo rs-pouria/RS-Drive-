@@ -1,15 +1,19 @@
-# Keep JS bridge methods exposed to WebView
+# Add project specific ProGuard rules here.
+# You can control the set of applied configuration files using the
+# proguardFiles setting in build.gradle.
+#
+# For more details, see
+#   http://developer.android.com/guide/developing/tools/proguard.html
+
 -keepclassmembers class com.example.strada.StradaBridge {
     @android.webkit.JavascriptInterface <methods>;
 }
--keep class com.example.strada.StradaBridge { *; }
 -keepattributes JavascriptInterface
--keepattributes *Annotation*
 
-# Keep WebView asset interceptor and entry activity
--keep class com.example.MainActivity { *; }
--keep class com.example.strada.StradaAssetInterceptor { *; }
+# Uncomment this to preserve the line number information for
+# debugging stack traces.
+#-keepattributes SourceFile,LineNumberTable
 
-# Keep source file and line numbers minimal for readable crash reports
--keepattributes SourceFile,LineNumberTable
--renamesourcefileattribute SourceFile
+# If you keep the line number information, uncomment this to
+# hide the original source file name.
+#-renamesourcefileattribute SourceFile

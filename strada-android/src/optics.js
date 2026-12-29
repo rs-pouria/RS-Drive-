@@ -22,7 +22,7 @@ const common=/*glsl*/`
   uniform mat4 worldFlow,bodyFlow,skyFlow;
   uniform vec2 px,smallPixel,displayPixel;
   uniform vec4 jitter;
-  uniform float dusk,elapsed,carry,shutter,aspect,woods,inside,sampleMix,airQuality;
+  uniform float dusk,nightfall,elapsed,carry,shutter,aspect,woods,inside,sampleMix,airQuality,weatherRain;
   uniform vec3 lightUV;
   uniform vec4 aperture;
   float noise(vec2 p){return fract(52.982*.999*fract(dot(p,vec2(.06711056,.00583715))));}
@@ -92,7 +92,7 @@ const resolve=/*glsl*/`
       // second sharply outlined tree over an otherwise defocused sky.
       vec2 medium=nearby(uv0,linear);
       sampleRGB*=1.-medium.x*.57;
-      float volume=medium.y*(.092+.682*woods)*(1.-.614*dusk);
+      float volume=medium.y*(.092+.682*woods)*(1.-.614*dusk)*(1.-.88*nightfall);
       volume*=(1.-smoothstep(.397,.764,linear))*(1.-weatherRain);
       vec3 tint=mix(vec3(1.,.82,.562),vec3(1.,.497,.238),dusk);
       sampleRGB=mix(sampleRGB,tint*1.481,volume);
@@ -150,7 +150,7 @@ const resolve=/*glsl*/`
     vec3 prevRGB=center+from/max(1.,peak);
     history*=1.-.41*smoothstep(1.31,5.,peak);
     vec3 base=C;
-    if(contrast>.056&&(airQuality>.72||contrast>.125)){
+    if(contrast>.056){
       vec3 NW=texture2D(mainColor,uv0+v-h).rgb;
       vec3 NE=texture2D(mainColor,uv0+v+h).rgb;
       vec3 SW=texture2D(mainColor,uv0-v-h).rgb;
@@ -201,7 +201,7 @@ const scatter=/*glsl*/`
     float acc=0.;
     vec2 ray=lightUV.xy-uv;
     float distance2=dot(ray*vec2(aspect,1.),ray*vec2(aspect,1.));
-    if(lightUV.z>.3&&distance2<1.6){
+    if(lightUV.z>.3&&distance2<1.6&&nightfall<.95&&inside<.995&&weatherRain<.995){
       float t0=noise(gl_FragCoord.xy)-.5;
       int steps=airQuality<.746?10:airQuality<.87?14:18;
       float stride=18./float(steps);
@@ -255,23 +255,21 @@ const final=/*glsl*/`
     float vig=dot(off,off);
     vec2 p=smallPixel*.81;
     vec4 aura=texture2D(veil,uv);
-    if(airQuality>.756){
-      aura=aura*.4+(texture2D(veil,uv+p)+texture2D(veil,uv-p)+
-        texture2D(veil,uv+vec2(-p.x,p.y))+texture2D(veil,uv+vec2(p.x,-p.y)))*.15;
-    }
+    aura=aura*.4+(texture2D(veil,uv+p)+texture2D(veil,uv-p)+
+      texture2D(veil,uv+vec2(-p.x,p.y))+texture2D(veil,uv+vec2(p.x,-p.y)))*.15;
     vec3 glow=texture2D(bright,uv).rgb;
     float lightRed=max(0.,aura.r-aura.g);
     float hot=max(0.,glow.r-glow.g);
     vec2 ray=(uv-lightUV.xy)*vec2(aspect,1.);
     float d=length(ray);
     c*=1.-medium.x*.57;
-    float fog=(.135+.234*woods)*(1.-inside)*(.67+.33*dusk)*(1.-weatherRain);
+    float fog=(.135+.234*woods)*(1.-inside)*(.67+.33*dusk)*(1.-weatherRain)*(1.-.88*nightfall);
     vec3 sunTint=mix(vec3(1.,.82,.562),vec3(1.,.497,.238),dusk);
     float air=1.-smoothstep(.002,.392,sm.a);
     float beams=aura.a*(.23+.77*air)*fog;
     float backlight=smoothstep(.525,.877,lum(c))*air;
     beams*=1.-.782*backlight;
-    float volume=medium.y*(.092+.682*woods)*(1.-.614*dusk);
+    float volume=medium.y*(.092+.682*woods)*(1.-.614*dusk)*(1.-.88*nightfall);
     volume*=(1.-smoothstep(.397,.764,sm.a))*(1.-weatherRain);
     c=mix(c,sunTint*1.26,volume);
     c+=sunTint*volume*.221;
@@ -296,24 +294,6 @@ const final=/*glsl*/`
   void main(){gl_FragColor=vec4(develop(uv0),1.);}
 `
 
-const filmLite=/*glsl*/`
-  uniform float weatherRain;
-  void main(){
-    vec3 c=texture2D(mainColor,uv0).rgb;
-    vec2 off=uv0-.5;
-    float vig=dot(off,off);
-    float y=lum(c);
-    c=(c-.345)*1.087+.351;
-    c+=vec3(.009,.011,.016)*(1.-smoothstep(.08,.51,y));
-    c=mix(vec3(lum(c)),c,.944+.062*dusk-.091*weatherRain);
-    c*=1.033-.44*vig;
-    float broad=lum(c);
-    float excess=max(0.,broad-.746);
-    float compressed=.311*excess/(.311+excess*.771);
-    c*=1.-(excess-compressed)*.854/max(.001,broad);
-    gl_FragColor=vec4(c,1.);
-  }
-`
 function surface(){
   return new T.WebGLRenderTarget(1,1,{depthBuffer:false,stencilBuffer:false})
 }
@@ -332,7 +312,6 @@ export class Optics{
     this.tmp=new M()
     this.valid=false
     this.cycle=0
-    this.mode='full'
     const unit=value=>({value})
     this.u={mainColor:unit(target.texture),zBuffer:unit(target.depthTexture),accumulated:unit(this.previous.texture),
       px:unit(new V2()),displayPixel:unit(new V2()),jitter:unit(new T.Vector4(0,0,0,0)),smallPixel:unit(new V2()),worldFlow:unit(new M()),bodyFlow:unit(new M()),skyFlow:unit(new M()),
@@ -340,7 +319,7 @@ export class Optics{
       clipNear:unit(.2),clipFar:unit(6600),viewExtent:unit(new V2()),lightView:unit(new V3()),viewToLight:unit(new M()),
       shadeDepth:u.shadeDepth,shadeLast:u.shadeLast,shadeHistory:u.shadeHistory,viewToPreviousLight:unit(new M()),
       weatherRain:u.rainCloud,framePhase:unit(0),airQuality:unit(1),viewShift:unit(new V2()),canopySample:u.canopySample??unit(new V2()),
-      bright:unit(this.light.texture),veil:unit(this.scatter.texture),dusk:u.dusk,elapsed:u.clock,inside:u.under,
+      bright:unit(this.light.texture),veil:unit(this.scatter.texture),dusk:u.dusk,nightfall:u.nightfall,elapsed:u.clock,inside:u.under,
       aperture:unit(new T.Vector4()),sampleMix:unit(0),carry:unit(0),shutter:unit(0),woods:u.forest,aspect:unit(1),lightUV:unit(new V3())}
     this.sun=u.sun.value
     this.shadowVP=u.shadeVP.value
@@ -355,56 +334,33 @@ export class Optics{
       pass.frustumCulled=false
       return pass
     })
-    const liteMat=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:this.u,
-      vertexShader:vert,fragmentShader:common+filmLite})
-    this.litePass=new T.Mesh(geometry,liteMat)
-    this.litePass.frustumCulled=false
   }
-  resize(w,h,quality=1,outW=w,outH=h,mode='full'){
-    this.mode=mode
+  resize(w,h,quality=1,outW=w,outH=h){
+    const scale=quality>1.2?1.54:quality>1.05?1.94:quality>=.96?2.45:quality>=.75?2.95:3.47
+    const aw=Math.max(2,Math.ceil(w/scale)),ah=Math.max(2,Math.ceil(h/scale))
     this.u.airQuality.value=quality
+    this.u.airPixel.value.set(1/aw,1/ah)
+    if(this.localAir.width!==aw||this.localAir.height!==ah){
+      this.localAir.setSize(aw,ah);this.previousAir.setSize(aw,ah)
+    }
+    const stride=quality>1.2?2.85:quality>1.05?3.46:4
+    const sw=Math.max(2,Math.ceil(w/stride)),sh=Math.max(2,Math.ceil(h/stride))
     this.u.px.value.set(1/w,1/h)
     this.u.displayPixel.value.set(1/outW,1/outH)
     this.u.jitter.value.set(0,0,0,0)
-    if(mode!=='full'){
-      this.upscale=false
-      for(const a of [this.localAir,this.previousAir,this.light,this.scatter,this.previous,this.current]){
-        if(a.width!==1||a.height!==1)a.setSize(1,1)
-      }
-      this.valid=false
-      return
-    }
-    const scale=quality>1.2?1.54:quality>1.05?1.94:quality>=.96?2.45:quality>=.75?2.95:3.47
-    const aw=Math.max(2,Math.ceil(w/scale)),ah=Math.max(2,Math.ceil(h/scale))
-    this.u.airPixel.value.set(1/aw,1/ah)
-    this.localAir.setSize(aw,ah);this.previousAir.setSize(aw,ah)
-    const stride=quality>1.2?2.85:quality>1.05?3.46:4
-    const sw=Math.max(2,Math.ceil(w/stride)),sh=Math.max(2,Math.ceil(h/stride))
     this.upscale=outH>h*1.015
     this.u.smallPixel.value.set(1/sw,1/sh)
-    for(const a of [this.previous,this.current])a.setSize(outW,outH)
-    for(const a of [this.light,this.scatter])a.setSize(sw,sh)
-    this.valid=false
-  }
-  trim(){
-    if(this.mode!=='full'){
-      for(const a of [this.localAir,this.previousAir,this.light,this.scatter,this.previous,this.current]){
-        if(a.width!==1||a.height!==1)a.setSize(1,1)
-      }
+    if(this.previous.width!==outW||this.previous.height!==outH){
+      for(const a of [this.previous,this.current])a.setSize(outW,outH)
+      this.valid=false
     }
-    this.valid=false
+    if(this.light.width!==sw||this.light.height!==sh){
+      for(const a of [this.light,this.scatter])a.setSize(sw,sh)
+    }
   }
   // Compute reprojection on the CPU in double precision. This is important
   // for the last few kilometres where the global coordinates are large.
   expose(cam,car,time,reset,still,motion,sample=0,lens=null){
-    if(this.mode!=='full'){
-      this.time=time
-      this.u.jitter.value.set(0,0,0,0)
-      this.u.shutter.value=0
-      this.u.aperture.value.set(0,0,0,0)
-      this.valid=false
-      return
-    }
     const u=this.u,dt=time-this.time
     const continuous=this.valid&&!reset&&dt>0&&dt<.136&&!still
     this.time=time
@@ -415,6 +371,9 @@ export class Optics{
     u.viewExtent.value.set(1/cam.projectionMatrix.elements[0],1/cam.projectionMatrix.elements[5])
     u.viewToLight.value.multiplyMatrices(this.shadowVP,cam.matrixWorld)
     u.viewToPreviousLight.value.multiplyMatrices(this.lastShadowVP,cam.matrixWorld)
+    // In a perspective depth buffer reciprocal distance is affine in z.
+    // Approximate a tapered equal-area aperture cell without reconstructing
+    // positions in world coordinates near the end of the road.
     if(still&&lens?.radius>0){
       const size=.164*lens.radius/(u.px.value.y*u.viewExtent.value.y)
       const phase=sample*1.019
@@ -433,6 +392,8 @@ export class Optics{
       e[9]+=xy[1]*2*u.px.value.y
       cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
     }
+    // The asymmetric frustum in the garage and finish view must also
+    // displace AO, shaft origins and light glints. Include the TAA shift.
     u.viewShift.value.set(cam.projectionMatrix.elements[8],cam.projectionMatrix.elements[9])
     const proximity=-v.z
     v.applyMatrix4(cam.projectionMatrix)
@@ -441,6 +402,8 @@ export class Optics{
     const inv=this.tmp.copy(vp).invert()
     u.carry.value=continuous?clamp(.798-3.23*Math.max(0,dt-1/60),.46,.798):u.sampleMix.value
     u.shutter.value=continuous&&motion?clamp(.00542/dt,.037,.97):0
+    // Sky is a direction, not a point attached to the far plane. Drop
+    // both view translations and retain only rotation, FOV and TAA phase.
     const ray=this.skyRay.copy(cam.matrixWorld).setPosition(0,0,0).multiply(cam.projectionMatrixInverse)
     const m=ray.elements
     m[3]=m[7]=m[11]=m[15]=0
@@ -451,17 +414,14 @@ export class Optics{
     this.valid=!still
   }
   finish(r){
-    if(this.mode==='direct')return
-    if(this.mode==='lite'){
-      r.setRenderTarget(null);r.render(this.litePass,this.camera)
-      return
-    }
     const [filter,isolate,scatter,film,air]=this.passes
     this.u.previousAir.value=this.previousAir.texture
     r.setRenderTarget(this.localAir);r.render(air,this.camera)
     this.u.localAir.value=this.localAir.texture
     this.u.accumulated.value=this.previous.texture
     r.setRenderTarget(this.current);r.render(filter,this.camera)
+    // Defocused headlamps should not grow a sharp second image at the
+    // last lens position. Extract glare from the integrated exposure.
     const main=this.u.mainColor.value
     if(this.u.aperture.value.x>0)this.u.mainColor.value=this.current.texture
     r.setRenderTarget(this.light);r.render(isolate,this.camera)

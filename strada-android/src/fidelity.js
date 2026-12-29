@@ -17,8 +17,16 @@ export const profiles=Object.freeze([
   preset('Ultra',  1.17, 6720000, .875,  512,1.28, 3840,  1.38,  1410,709,1235,126,37.5,336,  1.83)
 ])
 export const qualityNames=profiles.map(q=>q.label)
-export function pixelBudget(index,adaptive,parked,dynamic=index===0){
-  const view=profiles[index]||profiles[0]
+// Lighter-than-Low steps that only Auto reaches, and only inside the Android
+// app, when the lowest shading resolution still misses the frame budget.
+// The fog line follows the shorter reach, so trees fade instead of popping.
+const lite=(...a)=>Object.freeze({...preset(...a),lite:true})
+export const mobileViews=Object.freeze([
+  lite('Lite',    .66,  900000, .26,  128,.6,   1024,  .5,     640,360, 470, 36,10.5,100,  .66),
+  lite('Minimal', .56,  680000, .2,   96, .5,   768,   .36,    520,300, 360, 28, 8.5, 80,  .52)
+])
+export function pixelBudget(index,adaptive,parked,dynamic=index===0,step=0){
+  const view=(index===0&&step>0&&mobileViews[step-1])||profiles[index]||profiles[0]
   const ceiling=view.scale||1
   const driving=dynamic&&!parked
   const scale=driving?Math.min(ceiling,adaptive):ceiling
@@ -32,6 +40,7 @@ export function pixelBudget(index,adaptive,parked,dynamic=index===0){
 
 // Limit the offscreen buffers on high-DPI handsets, independently of photo export.
 export function renderPixelCap(view,handheld){
+  if(view.lite)return view.pixels
   if(handheld&&view===profiles[0])return 1280000
   if(handheld&&view===profiles[1])return 960000
   return view.pixels
@@ -60,60 +69,10 @@ export function effectPlan(view,scale,adaptive,exportPixels=0){
 // invalidate that projection ahead of the normal multi-frame cadence.
 // Refresh one face of the body probe on a different frame. A shadow
 // refresh can borrow the spare slot, unless motion forces a refresh.
-export function reflectionSchedule(frame,skip,moving,busy,roadTravel,headingChange,paintTravel,roadAge,paintAge,lite=false){
+export function reflectionSchedule(frame,skip,moving,busy,roadTravel,headingChange,paintTravel,roadAge,paintAge){
   if(!moving)return (Number(!skip||frame%2===0||roadTravel>1.636||headingChange>.072))|
     (Number(paintTravel>.38&&(!skip||frame%2===1||paintTravel>1.795))<<1)
-  if(lite){
-    const road=roadTravel>6.2||headingChange>.10||roadAge>=9||roadAge>=7&&!busy
-    const paint=paintTravel>7.2||paintTravel>1.35&&(paintAge>=9||paintAge>=6&&!road&&!busy)
-    return Number(road)|(Number(paint)<<1)
-  }
   const road=roadTravel>3.1||headingChange>.052||roadAge>=4||roadAge>=3&&!busy
   const paint=paintTravel>3.77||paintTravel>.62&&(paintAge>=4||paintAge>=2&&!road&&!busy)
   return Number(road)|(Number(paint)<<1)
-}
-
-// Mobile TBDR render pipeline configuration.
-// mode: 'direct' (1-pass straight to screen, 0 post FBOs),
-//       'lite'   (mainTarget -> 1 lightweight filmLite pass, skips air/TAA/bloom/rays),
-//       'full'   (authentic upstream 5-pass Optics pipeline).
-export function mobileRenderConfig(index,isHandheld,ultraLite=false){
-  if(!isHandheld){
-    return Object.freeze({
-      mode:'full',planarMirror:true,dynamicCube:true,lakeReflect:true,
-      shadowCap:0,shadowShift:19.65,singleShadow:false,cubeSize:0,
-      anisotropy:index>=4?8:index>=2?4:2,foliageLite:false,
-      pixelCap:0,natureStep:5.5,refineCap:0,texTier:0,audioReverb:true,skipFalesia:false
-    })
-  }
-  if(ultraLite){
-    return Object.freeze({
-      mode:'direct',planarMirror:false,dynamicCube:false,lakeReflect:false,
-      shadowCap:768,shadowShift:36,singleShadow:true,cubeSize:128,
-      anisotropy:1,foliageLite:true,
-      pixelCap:460000,natureStep:16,refineCap:0,texTier:2,audioReverb:false,skipFalesia:true
-    })
-  }
-  if(index===1){
-    return Object.freeze({
-      mode:'direct',planarMirror:false,dynamicCube:true,lakeReflect:true,
-      shadowCap:1024,shadowShift:28,singleShadow:true,cubeSize:128,
-      anisotropy:2,foliageLite:false,
-      pixelCap:720000,natureStep:14,refineCap:1,texTier:1,audioReverb:true,skipFalesia:true
-    })
-  }
-  if(index===2){
-    return Object.freeze({
-      mode:'lite',planarMirror:true,dynamicCube:true,lakeReflect:true,
-      shadowCap:1536,shadowShift:24,singleShadow:false,cubeSize:192,
-      anisotropy:4,foliageLite:false,
-      pixelCap:1050000,natureStep:10,refineCap:2,texTier:1,audioReverb:true,skipFalesia:false
-    })
-  }
-  return Object.freeze({
-    mode:'full',planarMirror:true,dynamicCube:true,lakeReflect:true,
-    shadowCap:0,shadowShift:19.65,singleShadow:false,cubeSize:0,
-    anisotropy:index>=4?8:4,foliageLite:false,
-    pixelCap:0,natureStep:8,refineCap:3,texTier:0,audioReverb:true,skipFalesia:false
-  })
 }

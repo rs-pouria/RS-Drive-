@@ -88,7 +88,7 @@ export class CabinLight{
     c.updateMatrixWorld()
     u.cabinVP.value.multiplyMatrices(bias,c.projectionMatrix).multiply(c.matrixWorldInverse)
     u.cabinStep.value=1/size
-    this.target.setSize(size,size)
+    if(this.target.width!==size||this.target.height!==size)this.target.setSize(size,size)
     for(let i=0;i<3;i++){
       const host=this.hosts[i],copy=objects[i]
       copy.geometry=host.geometry;copy.visible=host.visible

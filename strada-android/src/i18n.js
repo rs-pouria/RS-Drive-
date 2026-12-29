@@ -287,7 +287,7 @@ const exact = {
   'Display follows your screen’s refresh rate.': 'نرخ نوسازی با صفحه نمایش شما هماهنگ می‌شود.',
   'Motion blur': 'تاری حرکت',
   'Soften the road and scenery at speed.': 'ایجاد حس سرعت روی جاده و مناظر اطراف.',
-  'Show FPS': 'نمایش فریم بر ثانیه',
+  'Show FPS': 'نمایش FPS',
   'Display the average frame rate in the corner.': 'میانگین نرخ فریم را در گوشه تصویر نشان می‌دهد.',
   'Use the entire screen when supported by the browser.': 'استفاده از تمام فضای صفحه نمایش در حالت تمام‌صفحه.',
   'Handling': 'فرمان‌پذیری',
@@ -409,14 +409,6 @@ const exact = {
   ' ft': ' فوت',
   'km/h (metric)': 'کیلومتر (km/h)',
   'mph (imperial)': 'مایل (mph)',
-  'Ultra-light mode': 'حالت فوق‌سبک',
-  'Direct single-pass rendering without extra reflections or post-processing. Best for weak phones.': 'رندر مستقیم تک‌مرحله‌ای بدون بازتاب‌ها و افکت‌های سنگین؛ بهترین روانی برای گوشی‌های ضعیف.',
-  'Language': 'زبان',
-  'Switch the game interface between Persian and English.': 'تغییر زبان منوها و رابط کاربری بین فارسی و انگلیسی.',
-  'Open the online version of RS Driver to join a private drive.': 'بخش چندنفره خصوصی فقط در نسخه آنلاین در دسترس است.',
-  'RS Driver · Private drive': 'RS Driver · رانندگی خصوصی',
-  'Now playing': 'در حال پخش',
-  'Photo saved': 'تصویر در گالری ذخیره شد',
 }
 
 export function tr(text) {

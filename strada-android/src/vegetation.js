@@ -415,23 +415,27 @@ void main(){
   moss=mix(moss,vec3(.153,.177,.084),colonies*.594);
   moss*=1.+.794*(fine.b-.529)+.416*(seam.b-.5)-.147*wet;
   vec3 col=mix(granite,moss,.918*mask+.266*lichen*(1.-mask));
-  float living=forest*.535+.285*mask+.172*damp+.096*(1.-alpine);
-  vec3 shale=mossAndGravel(vec3(.172,.156,.121),vec3(.328,.302,.273),P,fine.b,bed.b,
-                           .571+.43*(t.a-.5),living);
-  col=mix(col,shale,growth*(.52+.457*foot.z)*(1.-.7*alpine));
-  vec3 splinters;
+  if(growth>.001){
+    float living=forest*.535+.285*mask+.172*damp+.096*(1.-alpine);
+    vec3 shale=mossAndGravel(vec3(.172,.156,.121),vec3(.328,.302,.273),P,fine.b,bed.b,
+                             .571+.43*(t.a-.5),living);
+    col=mix(col,shale,growth*(.52+.457*foot.z)*(1.-.7*alpine));
+  }
+  vec3 splinters=vec3(0.);
   float dist=length(P-cameraPosition);
-  vec4 mica=bedGrains(P,n,view,(bed.ba-.5)*.19,dist,1.,splinters);
-  // Exposed clefts take a polished edge, while mineral fragments
-  // collected in the shadows of the face retain softer, damp highlights.
   float flakes=(1.-smoothstep(8.,22.,dist))*(.236+.503*growth+.129*mask);
-  float fissure=1.-smoothstep(.096,.311,mica.b+.155*seam.r);
-  float exposed=mica.b-.51-.112*fissure+.19*(mica.a-.57);
-  col*=1.+flakes*(exposed*1.347);
-  float strand=mask*smoothstep(.57,.846,seam.a+.416*exposed);
-  col=mix(col,col*vec3(1.35,1.47,.847),strand*.693);
+  if(flakes>.001||mask>.001){
+    vec4 mica=bedGrains(P,n,view,(bed.ba-.5)*.19,dist,1.,splinters);
+    // Exposed clefts take a polished edge, while mineral fragments
+    // collected in the shadows of the face retain softer, damp highlights.
+    float fissure=1.-smoothstep(.096,.311,mica.b+.155*seam.r);
+    float exposed=mica.b-.51-.112*fissure+.19*(mica.a-.57);
+    col*=1.+flakes*(exposed*1.347);
+    float strand=mask*smoothstep(.57,.846,seam.a+.416*exposed);
+    col=mix(col,col*vec3(1.35,1.47,.847),strand*.693);
+  }
   float snow=snowField(P,n,alpine,t.b,.054,.691*fine.a+.309*seam.g);
-  col=mix(col*(1.-.263*snow),firn(fine.b,sh),snow);
+  if(snow>.001)col=mix(col*(1.-.263*snow),firn(fine.b,sh),snow);
 
   // Project the layered normal map onto the local tangent plane. This
   // retains the broad silhouette without cutting hard facets into the light.
@@ -445,16 +449,18 @@ void main(){
   slopes-=n*dot(n,slopes);
   n=safeNorm(n+slopes*(1.042-.841*snow));
   float diff=sat(dot(n,sun))*smoothstep(-.216,.056,shade);
-  float spec=pow(sat(dot(n,safeNorm(sun+view))),32.);
   float occlusion=mix(sat(.131+.95*vMode.y),.951,snow*.391);
   occlusion*=1.-dampFoot*(.171+.163*foot.y)-.086*growth;
   col*=1.-coord.x*(.129+.164*(1.-smoothstep(.108,.873,vMode.w)));
   col*=(ambientLight(n,P)+keyLight*(diff+.073)*sh)*occlusion;
-  float sheen=pow(1.-sat(dot(view,n)),3.)*.081+.032;
-  float lobe=sq(sq(sq(spec)));
-  col+=keyLight*(.51+.693*rainCloud)*sh*lobe*wet*(1.-.747*mask);
-  col+=keyLight*(spec*sh*wet*(.127+.164*channel+.394*coord.x)*(1.-.691*mask)*(1.-.844*snow));
-  col+=bounce*sheen*wet*(.579+.74*sh)*(.68+.911*coord.x)*(.75+.4*n.y);
+  if(wet>.001){
+    float spec=pow(sat(dot(n,safeNorm(sun+view))),32.);
+    float sheen=pow(1.-sat(dot(view,n)),3.)*.081+.032;
+    float lobe=sq(sq(sq(spec)));
+    col+=keyLight*(.51+.693*rainCloud)*sh*lobe*wet*(1.-.747*mask);
+    col+=keyLight*(spec*sh*wet*(.127+.164*channel+.394*coord.x)*(1.-.691*mask)*(1.-.844*snow));
+    col+=bounce*sheen*wet*(.579+.74*sh)*(.68+.911*coord.x)*(.75+.4*n.y);
+  }
   gl_FragColor=vec4(aerial(col*Vcolor*vMode.z,P),1.);
 }`
 const depthFrag=/*glsl*/`

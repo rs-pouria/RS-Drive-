@@ -33,6 +33,12 @@ export class MotorSynth{
     this.quantum=0
     this.envelope=0
     this.control=1
+    this.mixEngine=1
+    this.mixSfx=1
+    this.mixEngTarget=1
+    this.mixSfxTarget=1
+    this.sL=new Float32Array(128)
+    this.sR=new Float32Array(128)
     const n=1<<Math.ceil(Math.log2(.012*sampleRate))
     this.earL=new Float32Array(n)
     this.earR=new Float32Array(n)
@@ -57,7 +63,16 @@ export class MotorSynth{
   }
   set(data){
     if(typeof data==='number'){this.control=data;return}
-    if(this.envelope<.0001)this.val.set(data)
+    if(data&&typeof data==='object'&&data.type==='levels'){
+      if(data.engine!=null)this.mixEngTarget=data.engine
+      if(data.sfx!=null)this.mixSfxTarget=data.sfx
+      return
+    }
+    if(this.envelope<.0001){
+      this.val.set(data)
+      this.mixEngine=this.mixEngTarget
+      this.mixSfx=this.mixSfxTarget
+    }
     if(data[40]&&data[40]!==this.target[40]&&this.control&&this.envelope>.17)this.weather.reverse(data[40])
     const id=data[29]|0
     if(id!==this.id&&this.cars[id]){
@@ -71,6 +86,8 @@ export class MotorSynth{
     // Drop stored pressure once, after the fade. A paused driver can
     // change vehicle, region and weather before the next audio gesture.
     this.envelope=0
+    this.mixEngine=this.mixEngTarget
+    this.mixSfx=this.mixSfxTarget
     this.power.quiet()
     this.traffic.quiet()
     this.surface.quiet()
@@ -88,6 +105,15 @@ export class MotorSynth{
       L.fill(0);R.fill(0)
       return
     }
+    if(this.sL.length<n){
+      this.sL=new Float32Array(n)
+      this.sR=new Float32Array(n)
+    }
+    const sL=this.sL.subarray(0,n),sR=this.sR.subarray(0,n)
+    const mixStep=1-Math.exp(-n*dt*24)
+    const e0=this.mixEngine,e1=e0+(this.mixEngTarget-e0)*mixStep
+    const s0=this.mixSfx,s1=s0+(this.mixSfxTarget-s0)*mixStep
+    const invN=1/Math.max(1,n)
     // Rendering and physics run on different clocks. Interpolate each
     // parameter over the quantum, with faster response on torque cuts
     // and tyre impacts than road texture or microphone position.
@@ -102,9 +128,28 @@ export class MotorSynth{
       }
     }
     for(let k=0;k<x.length;k++)dx[k]=(t[k]-x[k])*slew[k]
-    this.power.process(L,R,x,dx)
-    this.surface.add(L,R,x,dx)
-    this.traffic.add(L,R,x,dx,t)
+    if(e0>.0001||e1>.0001){
+      this.power.process(L,R,x,dx)
+      for(let i=0;i<n;i++){
+        const g=e0+(e1-e0)*(i*invN)
+        L[i]*=g;R[i]*=g
+      }
+    }else{
+      this.power.quiet()
+      L.fill(0);R.fill(0)
+    }
+    if(s0>.0001||s1>.0001){
+      sL.fill(0);sR.fill(0)
+      this.surface.add(sL,sR,x,dx)
+      this.traffic.add(sL,sR,x,dx,t)
+      for(let i=0;i<n;i++){
+        const g=s0+(s1-s0)*(i*invN)
+        L[i]+=sL[i]*g;R[i]+=sR[i]*g
+      }
+    }else{
+      this.surface.quiet()
+      this.traffic.quiet()
+    }
     let cab=x[14],j=this.tap
     const id=this.id,glass=this.pGlass[id]
     const earL=this.earL,earR=this.earR,mask=this.mask
@@ -136,8 +181,20 @@ export class MotorSynth{
       R[i]=yr
     }
     this.tap=j
-    this.weather.add(L,R,x,dx,start,this.envelope,id)
-    this.field.add(L,R,x,dx,start,this.envelope)
+    if(s0>.0001||s1>.0001){
+      sL.fill(0);sR.fill(0)
+      this.weather.add(sL,sR,x,dx,start,this.envelope,id)
+      this.field.add(sL,sR,x,dx,start,this.envelope)
+      for(let i=0;i<n;i++){
+        const g=s0+(s1-s0)*(i*invN)
+        L[i]+=sL[i]*g;R[i]+=sR[i]*g
+      }
+    }else{
+      this.weather.quiet()
+      this.field.quiet()
+    }
+    this.mixEngine=e1
+    this.mixSfx=s1
     // Leave room for contacts and the score during a multi-car pileup.
     // A soft knee keeps the fallback AudioBuffer inside nominal range.
     for(let i=0;i<n;i++){

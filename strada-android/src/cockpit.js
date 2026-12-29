@@ -744,7 +744,7 @@ const cabin=/*glsl*/`
     if(!exterior&&thru>.001&&sunlight>.003)trans=sunThroughTrim(trimPos,carInverse*N,nl);
     float lit=sunlight*(exterior?1.:.032+thru*.933*trans);
     float nh=sat(dot(N,safeNorm(sun+V)));
-    float shine=pow(nh,10.+128.*smoothness)*.44+pow(nh,32.+840.*smoothness*smoothness)*(.16+.96*smoothness);
+    float shine=lit>.0001&&spec>.0001?(pow(nh,10.+128.*smoothness)*.44+pow(nh,32.+840.*smoothness*smoothness)*(.16+.96*smoothness)):0.;
     vec3 glint=textureLod(probe,R,5.37-4.987*smoothness).rgb;
     vec3 ambient=ambientLight(N,worldPos);
     float cabinLustre=0.;
@@ -831,7 +831,7 @@ const cabin=/*glsl*/`
     if(m==48||m==49)col+=base*.083;
     if(m==60&&!classic)col+=base*(.379+.596*under+.199*dusk);
     if(exterior){
-      col+=keyLight*(pow(nh,720.)*1.5+drip*pow(nh,146.)*2.9)*lit;
+      if(lit>.0001)col+=keyLight*(pow(nh,720.)*1.5+(drip>.001?drip*pow(nh,146.)*2.9:0.))*lit;
       col*=1.-(.14+.237*relief.a)*smoothstep(.237,.91,bent);
     }
     if(!exterior){
@@ -848,7 +848,7 @@ const cabin=/*glsl*/`
       float underGlow=well*knees*(.071+.298*dusk+.133*under+.066*rainCloud);
       vec3 lightBar=classic?vec3(.634,.294,.13):track?vec3(.614,.112,.049):vec3(.906,.574,.319);
       col+=underGlow*lightBar*(base+.046)*(.591+.277*max(.0,N.y));
-      float night=max(under,.407*dusk);
+      float night=max(under,max(.407*dusk,.88*nightfall));
       if(night>.004){
         vec3 n=carInverse*N;
         vec3 cluster=vec3(-.345,classic?.800:.812,-.583);
@@ -1104,14 +1104,12 @@ export async function loadCockpit(u){
     cam.updateMatrixWorld()
     u.eyePos.value.copy(cam.position)
   }
-  function reflect(renderer,scene,s,car,force=false,lite=false){
+  function reflect(renderer,scene,s,car,force=false){
     const time=u.clock.value
-    const minDt=lite?.14:.054
-    const minMove=lite?16:5
-    if(!force&&time>=rearAt&&time-rearAt<minDt&&Math.abs(rearD-s.d)<minMove)return
+    if(!force&&time>=rearAt&&time-rearAt<.054&&Math.abs(rearD-s.d)<5)return
     const width=renderer.domElement?.width??0
-    const px=lite?224:(force||width>=1920?672:width>=1100?504:336)
-    if(rearMap.width!==px)rearMap.setSize(px,Math.round(px*2/7))
+    const px=force||width>=1920?672:width>=1100?504:336
+    if(rearMap.width!==px)rearMap.setSize(px,px*2/7)
     rearCam.position.set(0,1.117,2.067).applyQuaternion(car.quaternion).add(car.position)
     rearCam.quaternion.copy(car.quaternion).multiply(spin.setFromEuler(backward))
     rearCam.updateMatrixWorld()

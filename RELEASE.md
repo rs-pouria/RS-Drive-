@@ -1,12 +1,12 @@
 <div dir="rtl" align="center">
 
-<img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/01-hero.png" width="100%" alt="RS Driver v2.0">
+<img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/01-hero.png" width="100%" alt="RS Driver v2.1">
 
-# RS Driver v2.0
+# RS Driver v2.1
 
-**نسخه‌ی رسمی اندروید — کاملاً آفلاین، سبک و روان روی همه‌ی گوشی‌ها**
+**بازگشت کامل به کیفیت سینمایی اصلی، حالت شب و روز، استریم روان بدون مکث و همان امضای قبلی**
 
-[![دانلود مستقیم APK](https://img.shields.io/badge/%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_RS--Driver--v2.0.apk-ffb512?style=for-the-badge&logo=android&logoColor=111419)](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.0.0/RS-Driver-Android-v2.0-release.apk)
+[![دانلود مستقیم APK](https://img.shields.io/badge/%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_RS--Driver--v2.1.apk-ffb512?style=for-the-badge&logo=android&logoColor=111419)](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.1.0/RS-Driver-Android-v2.1-release.apk)
 
 </div>
 
@@ -16,33 +16,24 @@
 
 | مشخصه | مقدار |
 |---|---|
-| **فایل** | `RS-Driver-Android-v2.0-release.apk` |
-| **نسخه** | `2.0` (`versionCode: 8`) |
-| **حجم** | `71.7 MB` |
+| **فایل** | `RS-Driver-Android-v2.1-release.apk` |
+| **نسخه** | `2.1` (`versionCode: 9`) |
 | **اندروید مورد نیاز** | `7.0` به بالا (`minSdk 24`، `targetSdk 36`) |
 | **شناسه بسته** | `com.rsdrive.app` (نصب مستقیم روی نسخه‌های قبل) |
 | **زبان** | فارسی و انگلیسی |
-| **SHA-256** | `8e3bebc8c4e9ff521f7c8f7969682c6bcae52ce6552996c0de11df1a15b6e5ef` |
 
-## ویژگی‌های این انتشار
+## تغییرات کلیدی نسخه ۲.۱
 
-- **موتور رندر سه‌سطحی:** پشتیبانی از **حالت فوق‌سبک (`Ultra-light`)** تک‌مرحله‌ای برای گوشی‌های ۲ تا ۳ گیگ رم، حالت متعادل (`Medium`) برای میان‌رده‌ها و کیفیت سینمایی کامل (`High / Ultra`) برای پرچم‌دارها.
-- **حجم کمتر و مصرف حافظه پایین‌تر:** فشرده‌سازی بی‌اتلاف بافت‌ها، محدودسازی سقف بافت‌ها به `4096px` (`-96.5 MB VRAM`)، بارگذاری جفتی در شروع بازی و حذف کش دوگانه‌ی دیسک.
-- **اجرای سریع‌تر اندروید:** پوسته‌ی سبک `WebView` مستقیم، مدیریت خودکار فشار حافظه (`onTrimMemory`) و کنترل نرخ نوسازی `60 Hz` بدون چشمک‌زدن صفحه.
-- **کنترل لمسی و رابط کاربری دو‌زبانه:** پدال و فرمان لمسی مقاوم در برابر گیرکردن، تغییر زبان فارسی / انگلیسی و نمایش فریم بر ثانیه در تنظیمات.
+- **احیای کامل کیفیت گرافیکی:** بازگشت از پایه‌ی سالم `v1.3.0` با حفظ کامل خط لوله‌ی سینمایی `Optics`، بازتاب جاده خیس، بافت‌های اصلی باکیفیت، چرخه‌ی **شب و روز**، **چراغ‌های جلو** و اسلایدرهای مستقل صدای موتور/موسیقی/افکت‌ها.
+- **تشخیص دقیق رم گوشی:** استفاده از `AndroidBridge.getRamGb()` / `isLowRam()` تا گوشی‌های ۶، ۸ و ۱۲+ گیگ رم دیگر به‌اشتباه روی حالت ضعیف قرار نگیرند. *(ریست خودکار یک‌باره‌ی تنظیمات قدیمی `v2.0` به `Auto` کامل)*
+- **رانندگی نرم‌تر بدون مکث:** حفظ کامل **استریم تدریجی جاده و جنگل**، حذف آپدیت ۶وجهی ناگهانی `cubeCam` در حین رانندگی و جلوگیری از تخصیص دوباره‌ی بافرها در تغییر کیفیت.
+- **پایداری بیشتر:** ایمن‌سازی کنترل لمسی (`setPointerCapture`)، قطع/وصل دقیق صدا هنگام رفتن به پس‌زمینه و جلوگیری از چشمک‌زدن نرخ نوسازی صفحه.
 
 ## نصب
 
-1. فایل **`RS-Driver-Android-v2.0-release.apk`** را دانلود کنید.
+1. فایل **`RS-Driver-Android-v2.1-release.apk`** را دانلود کنید.
 2. در صورت درخواست سیستم، اجازه‌ی **نصب برنامه‌های ناشناس** را فعال کنید.
-3. دکمه‌ی **نصب** را بزنید. *(به‌روزرسانی مستقیم روی نسخه‌ی قبلی بدون از دست رفتن تنظیمات و رکوردها)*
-
-## تصاویر
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/02-performance.png" width="49%" alt="موتور رندر سه‌سطحی">
-  <img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/03-verona-garage.png" width="49%" alt="خودروهای ورونا">
-</p>
+3. دکمه‌ی **نصب** را بزنید. *(به‌روزرسانی مستقیم روی نسخه‌ی قبلی)*
 
 ---
 

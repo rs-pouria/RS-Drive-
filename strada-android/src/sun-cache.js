@@ -29,15 +29,14 @@ export class SunCache{
     const shift=Math.abs(d-mark)
     const target=this.maps[this.write]
     const width=this.resolution||sizeForLight(scale),height=width*5/8
-    const limit=this.shiftLimit||19.65
-    const reset=force||shift>Math.max(26,limit+6)||width!==target.width&&this.pending||this.pending&&Math.abs(d-this.anchor)>4.4
-    if(!reset&&!this.pending&&shift<=limit)return null
-    this.blend=!reset&&!this.singlePass
+    const reset=force||shift>26||width!==target.width&&this.pending||this.pending&&Math.abs(d-this.anchor)>4.4
+    if(!reset&&!this.pending&&shift<=19.65)return null
+    this.blend=!reset
     if(!this.pending||reset){
-      this.pending=!reset&&!still&&!this.singlePass
+      this.pending=!reset&&!still
       this.anchor=d
       this.phase=time
-      target.setSize(width,height)
+      if(target.width!==width||target.height!==height)target.setSize(width,height)
       this.first=true
     }else{
       this.pending=false

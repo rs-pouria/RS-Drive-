@@ -15,7 +15,7 @@ import {loadLampGlass} from './lamp-glass.js'
 import {ondaData} from './onda.js'
 import {Riva} from './riva.js'
 import {readRiva} from './riva-records.js'
-import {profiles,renderPixelCap,screenScale,effectPlan,reflectionSchedule,mobileRenderConfig} from './fidelity.js'
+import {profiles,renderPixelCap,screenScale,effectPlan,reflectionSchedule} from './fidelity.js'
 import {reflectionBand} from './reflection-band.js'
 import {signage} from './signage.js'
 import {surfaceMaterials} from './surface.js'
@@ -28,7 +28,7 @@ import {Leaves} from './leaves.js'
 import {Rainfall} from './weather.js'
 import {CrashFX} from './crash-fx.js'
 import {loadVillages} from './villages.js'
-import {SunCache} from './sun-cache.js'
+import {SunCache,sizeForLight} from './sun-cache.js'
 import {Optics} from './optics.js'
 import {outputExtent} from './reconstruct.js'
 import {loadTunnels} from './tunnels.js'
@@ -56,6 +56,7 @@ import {loadBasin} from './basin.js'
 import {CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
 
 const V=T.Vector3, M=T.Matrix4
+const _shadowCenter=new V(),_shadowDir=new V(),_mirrorDir=new V(),_mirrorLat=new V(),_mirrorNorm=new V(),_mirrorPlane=new V(),_mirrorDiff=new V(),_mirrorLook=new V()
 const defaultViews=[
   {z:5.39,y:2.067,tilt:.147,fov:49.4},
   {z:7.8,y:3.34,tilt:.204,fov:54},
@@ -117,15 +118,14 @@ export class Renderer {
     this.partners=new Map()
     this.models=new Map()
     this.position=0
+    this.headlightMode=0
     this.lens=new PhotoLens()
   }
-  async prepare(index=0,redraw,ultraLite=false){
+  async prepare(index=0,redraw){
     const touch=!!(globalThis.AndroidBridge||globalThis.matchMedia?.('(pointer:coarse)').matches||globalThis.matchMedia?.('(any-pointer:coarse)').matches)
+    // Inside the Android app every device is a handheld GPU, whatever its CSS size.
     this.handheld=globalThis.AndroidBridge?true:handheld(touch,this.canvas.clientWidth,this.canvas.clientHeight)
-    this.ultraLite=!!ultraLite
-    this.renderConfig=mobileRenderConfig(index,this.handheld,this.ultraLite)
-    this.view=profiles[index]||profiles[0]
-    const images=this.images=new SurfaceImages(this.handheld,index,this.r.capabilities.maxTextureSize,redraw,undefined,this.renderConfig.texTier)
+    const images=this.images=new SurfaceImages(this.handheld,index,this.r.capabilities.maxTextureSize,redraw)
     this.landscape=new Landscape()
     this.landscape.warm(0)
     let count=0
@@ -194,8 +194,7 @@ export class Renderer {
     this.sunCache=new SunCache()
     this.shadowDepth=new T.MeshDepthMaterial({side:T.DoubleSide})
     this.shadowDepth.colorWrite=false
-    const initMirrorW=this.renderConfig.planarMirror?720:1,initMirrorH=this.renderConfig.planarMirror?405:1
-    this.mirrorTex=target(initMirrorW,initMirrorH,false,this.renderConfig.mode==='full')
+    this.mirrorTex=target(720,405,false,true)
     this.mirrorCamera=new T.PerspectiveCamera()
     this.mirrorCamera.layers.enable(3)
     this.mirrorCamera.layers.enable(4)
@@ -203,13 +202,11 @@ export class Renderer {
     this.mirrorCamera.layers.enable(8)
     // The hill silhouettes baked into the sky are sufficient in shallow puddles.
     this.u.mirrorMap.value=this.mirrorTex.texture
-    const initCube=this.renderConfig.cubeSize||256
-    this.cubeTarget=new T.WebGLCubeRenderTarget(initCube,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+    this.cubeTarget=new T.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
     this.cubeCam=new T.CubeCamera(.11,1300,this.cubeTarget)
     this.u.probe.value=this.cubeTarget.texture
     this.cubeCam.layers.enable(1)
     this.cubeCam.layers.enable(3)
-    this.applyRenderFlags(this.view)
     this.data[0]=data
     await this.changeCar(0)
     this.setupPost()
@@ -270,84 +267,19 @@ export class Renderer {
     this.trails.reset()
     this.force=true
   }
-  applyAnisotropy(view){
-    if(!this.u||!this.r)return
-    const max=this.r.capabilities?.getMaxAnisotropy?.()||1
-    const cfg=this.renderConfig
-    const hi=cfg?Math.min(cfg.anisotropy,max):(view?.probe>=384?Math.min(8,max):Math.min(4,max))
-    const lo=hi<=1?1:Math.min(Math.max(1,Math.floor(hi/2)),max)
-    for(const k of ['weather','chip'])if(this.u[k]?.value)this.u[k].value.anisotropy=hi
-    for(const k of ['bark','schist','slate'])if(this.u[k]?.value)this.u[k].value.anisotropy=lo
-  }
-  applyTargetMips(view){
-    const wantMips=this.renderConfig?this.renderConfig.mode==='full':true
-    if(this.mirrorTex){
-      if(this.mirrorTex.texture.generateMipmaps!==wantMips){
-        this.mirrorTex.texture.generateMipmaps=wantMips
-        this.mirrorTex.texture.minFilter=wantMips?T.LinearMipmapLinearFilter:T.LinearFilter
-        this.mirrorTex.texture.needsUpdate=true
-        this.mirrorTex.dispose()
-      }
-    }
-    if(this.u?.mirrorMips)this.u.mirrorMips.value=wantMips?1:0
-  }
-  applyRenderFlags(view){
-    const cfg=this.renderConfig
-    if(!cfg)return
-    if(this.u?.mirrorActive)this.u.mirrorActive.value=cfg.planarMirror?1:0
-    if(this.u?.lakeActive)this.u.lakeActive.value=cfg.lakeReflect?1:0
-    if(this.sunCache){
-      this.sunCache.shiftLimit=cfg.shadowShift
-      this.sunCache.singlePass=cfg.singleShadow
-    }
-    if(this.nature){
-      this.nature.rebuildStep=cfg.natureStep
-      this.nature.skipFalesia=cfg.skipFalesia
-    }
-    if(this.crinale)this.crinale.lite=cfg.mode!=='full'
-    if(this.ivy)this.ivy.root.visible=!cfg.foliageLite
-    if(this.understory)this.understory.root.visible=!cfg.foliageLite
-    if(this.sprigs)this.sprigs.root.visible=!cfg.foliageLite
-    this.applyAnisotropy?.(view)
-    this.applyTargetMips?.(view)
-  }
-  trimMemory(aggressive=false){
-    this.optics?.trim?.()
-    if(aggressive&&this.mirrorTex&&!this.renderConfig?.planarMirror){
-      this.mirrorTex.setSize(1,1)
-      this.mirrorTex.dispose()
-    }
-    if(aggressive&&this.mainTarget&&this.renderConfig?.mode==='direct'){
-      this.mainTarget.setSize(1,1)
-      this.mainTarget.dispose()
-    }
-    this.mirrorMark=-Infinity
-    this.probeMark=-Infinity
-    this.force=true
-  }
-  setFidelity(view,scale,mirrorScale,adaptive=false,ultraLite=false){
-    const prevCfg=this.renderConfig
-    const nextCfg=mobileRenderConfig(profiles.indexOf(view),!!this.handheld,!!ultraLite)
-    this.ultraLite=!!ultraLite
-    this.renderConfig=nextCfg
-    if(view!==this.view||prevCfg?.mode!==nextCfg.mode||prevCfg?.foliageLite!==nextCfg.foliageLite||prevCfg?.planarMirror!==nextCfg.planarMirror||prevCfg?.lakeReflect!==nextCfg.lakeReflect){
+  setFidelity(view,scale,mirrorScale,adaptive=false){
+    if(view!==this.view){
       this.view=view
       this.nature.view=view
-      this.nature.density=view.density
       this.u.sight.value=view.sight
       this.landscape.configure(view)
       this.index=undefined
       this.force=true
-      this.applyRenderFlags?.(view)
-    }else{
-      this.applyAnisotropy?.(view)
-      this.applyTargetMips?.(view)
     }
+    this.nature.density=view.density
     if(!adaptive&&this.adaptive&&this.sunCache.resolution!==view.shadow)this.force=true
     this.adaptive=adaptive
-    const {paint:rawSize,atlas:rawAtlas}=effectPlan(view,scale,adaptive)
-    const size=nextCfg.cubeSize?Math.min(rawSize,nextCfg.cubeSize):rawSize
-    const atlas=nextCfg.shadowCap?Math.min(rawAtlas,nextCfg.shadowCap):rawAtlas
+    const {paint:size,atlas}=effectPlan(view,scale,adaptive)
     this.sunCache.resolution=atlas
     if(this.cubeTarget.width!==size){
       this.cubeTarget.setSize(size,size)
@@ -358,52 +290,62 @@ export class Renderer {
     this.resize()
   }
   resize(exportPixels=0){
-    const cfg=this.renderConfig||mobileRenderConfig(profiles.indexOf(this.view),!!this.handheld,!!this.ultraLite)
     this.width=Math.max(2,this.canvas.clientWidth);this.height=Math.max(2,this.canvas.clientHeight)
     const ratio=this.width/this.height
-    const cap=exportPixels?0:(cfg.pixelCap||renderPixelCap(this.view,this.handheld))
     const factor=exportPixels?Math.min(4096/Math.max(this.width,this.height),Math.sqrt(exportPixels/(this.width*this.height))):
-      screenScale(this.width,this.height,devicePixelRatio,this.scale,cap)
+      screenScale(this.width,this.height,devicePixelRatio,this.scale,renderPixelCap(this.view,this.handheld))
     const w=Math.max(2,Math.round(this.width*factor)),h=Math.max(2,Math.round(this.height*factor))
     this.camera.aspect=ratio
     this.camera.updateProjectionMatrix()
-    const mode=exportPixels?'full':cfg.mode
-    const reconstruct=mode==='full'&&this.reconstruct!==false&&this.adaptive&&this.view!==profiles[1]&&!exportPixels
-    const [outW,outH]=outputExtent(w,h,this.width,this.height,devicePixelRatio,reconstruct)
+    const reconstruct=this.reconstruct!==false&&this.adaptive&&this.view!==profiles[1]&&!this.view.lite&&!exportPixels
+    const [outW,outH]=outputExtent(w,h,this.width,this.height,devicePixelRatio,reconstruct,this.handheld)
     if(this.canvas.width!==outW||this.canvas.height!==outH)this.r.setSize(outW,outH,false)
-    if(mode==='direct'){
-      if(this.mainTarget.width!==1||this.mainTarget.height!==1)this.mainTarget.setSize(1,1)
-    }else{
-      this.mainTarget.setSize(w,h)
-    }
+    if(this.mainTarget.width!==w||this.mainTarget.height!==h)this.mainTarget.setSize(w,h)
     const {detail:density}=effectPlan(this.view,this.scale,this.adaptive,exportPixels)
-    this.optics.resize(w,h,density,outW,outH,mode)
-    if(cfg.planarMirror||exportPixels){
-      const ms=exportPixels?Math.max(.748,this.mirrorScale):this.mirrorScale
-      this.mirrorTex.setSize(Math.max(144,Math.round(ms*w)),Math.max(108,Math.round(ms*h)))
-    }else if(this.mirrorTex.width!==1||this.mirrorTex.height!==1){
-      this.mirrorTex.setSize(1,1)
+    const airDensity=density
+    this.optics.resize(w,h,airDensity,outW,outH)
+    // Resolve subpixel rails and wires while stopped. During a drive the
+    // temporal resolve and the dynamic resolution budget share this work.
+    const ms=exportPixels?Math.max(.748,this.mirrorScale):this.mirrorScale
+    const mw=Math.max(144,Math.round(ms*w)),mh=Math.max(108,Math.round(ms*h))
+    if(this.mirrorTex.width!==mw||this.mirrorTex.height!==mh){
+      this.mirrorTex.setSize(mw,mh)
+      this.mirrorMark=-Infinity
     }
-    this.mirrorMark=-Infinity
-    this.optics.valid=false
+    if(exportPixels)this.optics.valid=false
   }
   stream(d,jump=false){
     const c=Math.floor(d/CHUNK)
-    if(this.index===c&&!jump)return
-    this.index=c
-    this.landscape.warm(c)
     const {road,rear}=this.view
-    for(const [k,g] of this.chunks)if(k<c-rear||k>c+road){
-      this.chunks.delete(k);release(g)
+    let moved=false
+    if(this.index!==c||jump){
+      this.index=c
+      moved=true
+      this.landscape.warm(c)
+      for(const [k,g] of this.chunks)if(k<c-rear||k>c+road){
+        this.chunks.delete(k);release(g)
+      }
+      this.streamPending=true
     }
-    for(let i=c-rear;i<=c+road;i++)if(!this.chunks.has(i)){
+    if(!this.streamPending)return
+    // Building a corridor on the main thread is the largest hitch while
+    // driving. The nearest chunks are needed now; farther ones join one per
+    // frame, and only once the scenery worker has delivered their packet.
+    const worker=!!this.landscape.worker
+    let built=0,pending=false
+    for(let i=c-rear;i<=c+road;i++){
+      if(this.chunks.has(i))continue
+      const near=jump||!worker||i>=c-1&&i<=c+2
+      if(!near&&(built>0||!this.landscape.has('road',i))){pending=true;continue}
       const g=corridor(i*CHUNK,this.materials,this.landscape.get('road',i))
       this.chunks.set(i,g)
       this.stage.add(g)
       g.updateMatrixWorld(true)
       g.traverse(node=>{node.matrixAutoUpdate=false;node.matrixWorldAutoUpdate=false})
+      built++
     }
-    this.bands.sync(this.chunks,c,road)
+    this.streamPending=pending
+    if(built||moved)this.bands.sync(this.chunks,c,road)
   }
   visible(d,back,ahead){
     for(const [i,g] of this.chunks){
@@ -432,18 +374,22 @@ export class Renderer {
     const a=heading(d)+(s.yaw||0)
     this.car.position.copy(roadPoint(d,l,-.00117*l*l+.009))
     this.car.rotation.set(Math.atan(grade(d)),-a,Math.atan(bank(d)),'YXZ')
-    const brake=s.brakeLight??s.brake??0,light=Math.max(this.u.under.value,s.lamps||0,this.u.dusk.value*.62,this.u.rainCloud.value*.895)
+    const brake=s.brakeLight??s.brake??0
+    const autoLights=Math.max(this.u.under.value,s.lamps||0,this.u.dusk.value*.62,this.u.nightfall.value,this.u.rainCloud.value*.895)
+    const light=this.headlightMode===1?1:this.headlightMode===2?0:autoLights
     this.car.pose(s.rearWheel??s.wheel??0,s.steer||0,s.pitch||0,s.roll||0,s.heave||0,brake,light,s.reverseLight,s.frontWheel,s.ride,shutter?s:null)
     setCoat(this.car.params,s)
     this.car.updateAero?.(s)
     this.car.updateMatrixWorld()
-    const buddy=this.reflector
-    buddy.position.copy(this.car.position)
-    buddy.quaternion.copy(this.car.quaternion)
-    buddy.params.paintRGB.value.copy(this.car.params.paintRGB.value)
-    buddy.params.coachFinish.value.copy(this.car.params.coachFinish.value)
-    buddy.pose(s.rearWheel??s.wheel??0,s.steer||0,s.pitch||0,s.roll||0,s.heave||0,brake,light,s.reverseLight,s.frontWheel,s.ride,shutter?s:null)
-    buddy.updateMatrixWorld()
+    if(this.u.damp.value>.001||this.force){
+      const buddy=this.reflector
+      buddy.position.copy(this.car.position)
+      buddy.quaternion.copy(this.car.quaternion)
+      buddy.params.paintRGB.value.copy(this.car.params.paintRGB.value)
+      buddy.params.coachFinish.value.copy(this.car.params.coachFinish.value)
+      buddy.pose(s.rearWheel??s.wheel??0,s.steer||0,s.pitch||0,s.roll||0,s.heave||0,brake,light,s.reverseLight,s.frontWheel,s.ride,shutter?s:null)
+      buddy.updateMatrixWorld()
+    }
     const u=this.u
     u.playerPos.value.copy(this.car.position);u.playerDir.value.set(Math.sin(a),0,-Math.cos(a))
     u.brakePower.value=brake;u.lampsOn.value=light
@@ -507,7 +453,8 @@ export class Renderer {
         setCoat(car.params,s)
         car.updateAero?.({time:t.time,vel:t.speed,brake:t.brake,ride:t.visualRide})
       }
-      car.poseTraffic(t,this.u.lampsOn.value,shutter)
+      const trafficLight=Math.max(this.u.under.value,this.u.dusk.value*.62,this.u.nightfall.value,this.u.rainCloud.value*.895,this.u.lampsOn.value)
+      car.poseTraffic(t,trafficLight,shutter)
       car.updateMatrixWorld()
       if(count<lights.length){
         this.localCars[count]=car
@@ -517,6 +464,7 @@ export class Renderer {
       }
     }
     this.localCars.length=count
+    this.u.activeCars.value=count
     while(count<lights.length)lights[count++].set(1e4,0,1e4,0)
   }
   positionCamera(s,orbit){
@@ -563,8 +511,8 @@ export class Renderer {
     const u=this.u,c=this.shadowCamera
     this.shadowTex=plan.target
     if(plan.first){
-      const center=roadPoint(plan.anchor+28,0,3.8)
-      const dir=u.sun.value.clone()
+      const center=roadPoint(plan.anchor+28,0,3.8,_shadowCenter)
+      const dir=_shadowDir.copy(u.sun.value)
       dir.y=mix(.537,.354,u.dusk.value)
       c.position.copy(center).addScaledVector(dir,116)
       c.lookAt(center);c.updateMatrixWorld()
@@ -611,14 +559,14 @@ export class Renderer {
   }
   mirror(d){
     const u=this.u,cam=this.camera,c=this.mirrorCamera
-    const dir=new V(Math.sin(heading(d)),0,-Math.cos(heading(d)))
-    const lateral=new V(-dir.z,0,dir.x)
-    const normal=new V(0,1,0).addScaledVector(dir,-grade(d)).addScaledVector(lateral,-bank(d)).normalize()
-    const plane=roadPoint(d)
-    const h=cam.position.clone().sub(plane).dot(normal)
+    const dir=_mirrorDir.set(Math.sin(heading(d)),0,-Math.cos(heading(d)))
+    const lateral=_mirrorLat.set(-dir.z,0,dir.x)
+    const normal=_mirrorNorm.set(0,1,0).addScaledVector(dir,-grade(d)).addScaledVector(lateral,-bank(d)).normalize()
+    const plane=roadPoint(d,0,0,_mirrorPlane)
+    const h=_mirrorDiff.copy(cam.position).sub(plane).dot(normal)
     c.position.copy(cam.position).addScaledVector(normal,-2*h)
     c.up.set(0,1,0).applyQuaternion(cam.quaternion).reflect(normal)
-    c.lookAt(cam.getWorldDirection(new V()).reflect(normal).add(c.position))
+    c.lookAt(cam.getWorldDirection(_mirrorLook).reflect(normal).add(c.position))
     c.fov=cam.fov+4;c.aspect=cam.aspect;c.near=cam.near;c.far=cam.far
     c.view=cam.view
     c.updateProjectionMatrix();c.updateMatrixWorld()
@@ -627,7 +575,7 @@ export class Renderer {
     this.visible(d,this.look.enabled||this.incident?267:this.cockpit.root.visible?155:79,267)
     this.nature.selectPass(1)
     const target=this.mirrorTex
-    const rows=this.adaptive&&this.reflectionCrop!==false&&!this.look.enabled&&!this.incident?
+    const rows=this.reflectionCrop!==false&&!this.look.enabled&&!this.incident?
       reflectionBand(this.chunks,u.mirrorVP.value,target.height):target.height
     target.scissor.set(0,0,target.width,rows)
     target.scissorTest=rows!==target.height
@@ -638,7 +586,6 @@ export class Renderer {
   // Reuse the same simulation instant, shadow map, mirrors and world
   // transforms for subsequent samples at rest or in Photo.
   refine(s,sample){
-    if(this.optics.mode!=='full')return
     this.r.info.reset()
     this.lens.sample(this.camera,sample)
     if(this.cockpit.root.visible&&this.lens.radius)this.cockpit.moveEye(this.camera)
@@ -650,8 +597,6 @@ export class Renderer {
   }
   draw(s,time,orbit,still=false){
     this.r.info.reset()
-    const cfg=this.renderConfig||mobileRenderConfig(profiles.indexOf(this.view),!!this.handheld,!!this.ultraLite)
-    const direct=cfg.mode==='direct'&&!this.saving
     const d=s.d
     this.stream(d)
     this.barriers.apply(s.rails,this.chunks,this.index)
@@ -666,14 +611,14 @@ export class Renderer {
     this.villages.update(d)
     this.funivia.update(d,time)
     this.stella.update(d,time)
-    const shutter=this.motion&&!still&&!orbit&&cfg.mode==='full'
+    const shutter=this.motion&&!still&&!orbit
     this.updateCar(s,shutter)
-    this.cockpit.depthEnabled=this.cabinDepth!==false&&this.adaptive&&!still&&!orbit&&cfg.mode!=='direct'
+    this.cockpit.depthEnabled=this.cabinDepth!==false&&!still&&!orbit
     this.positionCamera(s,orbit)
     this.lens.set(this.camera,this.car,orbit,this.cockpit)
     this.updateTraffic(s,orbit,shutter)
     this.rival.update(s,orbit,this.look.rear)
-    this.precipitation.update(s,this.camera,direct?this.canvas.height:this.mainTarget.height)
+    this.precipitation.update(s,this.camera,this.mainTarget.height,1)
     this.leaves.update(s,this.camera.position)
     this.trails.update(s,this.car,this.trafficPool)
     this.crashes.update(s,this.car,this.trafficLookup)
@@ -686,54 +631,34 @@ export class Renderer {
     this.tunnels.update(d,this.view,around)
     this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)
     this.soil.update(this.landscape,d)
-    if(!cfg.foliageLite){
-      this.ivy.root.visible=true
-      this.sprigs.root.visible=true
-      this.understory.root.visible=true
-      this.ivy.update(this.nature,d,around)
-      this.sprigs.update(this.nature,around,this.force)
-      this.understory.update(this.nature,around,this.force,this.camera)
-    }else{
-      this.ivy.root.visible=false
-      this.sprigs.root.visible=false
-      this.understory.root.visible=false
-    }
+    this.ivy.update(this.nature,d,around)
+    this.sprigs.update(this.nature,around,this.force)
+    this.understory.update(this.nature,around,this.force,this.camera)
     this.riva.update(this.nature,around,this.force,this.camera)
     const request=this.sunCache.begin(d,this.lightMark,this.scale,this.u.clock.value,this.force,still||!!orbit)
     this.sunCache.advance(this.u,d,this.u.clock.value,!!request)
     if(request)this.shadow(request)
-    if(cfg.lakeReflect||this.saving){
-      this.u.lakeActive.value=1
+    if(!request||this.force||this.prevView!==this.camIndex||!!orbit||!time)
       this.basin.update(this.r,this.camera,this.force||this.prevView!==this.camIndex,!!orbit,this.view)
-    }else{
-      this.u.lakeActive.value=0
-      this.basin.root.visible=allOrAbove(around,this.u.under.value)
-    }
+    else this.basin.root.visible=this.u.under.value<.9
+    // Puddles keep their world-space projection between refreshes.
+    // Always refresh on cuts and every time the viewpoint changes abruptly.
     const reframe=this.force||this.prevView!==this.camIndex||!!orbit!==this.hadOrbit||
       this.look.cut||this.incident!==this.wasIncident||this.camIndex>=2&&this.look.enabled!==this.wasLooking
-    const skip=this.scale<.932&&!reframe&&!orbit&&time>0
-    const moving=this.adaptive&&skip&&this.scale<.842&&this.interleave!==false
-    const isLite=cfg.mode!=='full'
+    const skip=(this.handheld||this.scale<.932)&&!reframe&&!orbit&&time>0
+    const moving=this.adaptive&&skip&&(this.handheld||this.scale<.842)&&this.interleave!==false
     const schedule=reflectionSchedule(this.frame,skip,moving,!!request,
       Math.abs(this.mirrorMark-d),Math.abs(s.yaw-this.mirrorYaw),Math.abs(this.probeMark-d),
-      this.frame-this.roadFrame,this.frame-this.paintFrame,isLite)
-    if(this.force){
-      this.reflections(d,true)
-      this.paintFrame=this.frame
-    }else if(cfg.dynamicCube&&(schedule&2)){
-      this.reflections(d,false)
+      this.frame-this.roadFrame,this.frame-this.paintFrame)
+    if(this.force||schedule&2){
+      this.reflections(d,this.force)
       this.paintFrame=this.frame
     }
-    if(cfg.planarMirror||this.saving){
-      this.u.mirrorActive.value=1
-      if(reframe||(schedule&1)&&this.u.damp.value>.001){
-        this.roadFrame=this.frame
-        this.mirror(d)
-        this.mirrorMark=d
-        this.mirrorYaw=s.yaw
-      }
-    }else{
-      this.u.mirrorActive.value=0
+    if((reframe||(schedule&1))&&this.u.damp.value>.001){
+      this.roadFrame=this.frame
+      this.mirror(d)
+      this.mirrorMark=d
+      this.mirrorYaw=s.yaw
     }
     this.hadOrbit=!!orbit
     this.wasLooking=this.look.enabled
@@ -741,29 +666,24 @@ export class Renderer {
     if(this.cockpit.root.visible){
       this.visible(d,165,102)
       this.nature.selectPass(1)
-      this.cockpit.reflect(this.r,this.scene,s,this.car,reframe,isLite)
-      if(!cfg.foliageLite||reframe||still){
-        const sunWidth=this.view.shadow||this.shadowTex?.width||0
-        this.cockpit.sunMap.update(this.r,moving||isLite?Math.min(1024,sunWidth):sunWidth,!!orbit,reframe,moving)
-      }
+      this.cockpit.reflect(this.r,this.scene,s,this.car,reframe)
+      // Auto's zero is a request for the adaptive atlas, not unlit trim.
+      const sunWidth=this.view.shadow||this.shadowTex?.width||0
+      this.cockpit.sunMap.update(this.r,moving?Math.min(2048,sunWidth):sunWidth,!!orbit,reframe,moving)
     }
     this.nature.selectPass(0)
-    if(!direct){
-      this.optics.expose(this.camera,this.car,time,reframe,still||!!orbit||time===0,shutter,0,this.lens)
-    }else{
-      this.optics.valid=false
-    }
+    this.optics.expose(this.camera,this.car,time,reframe,still||!!orbit||time===0,this.motion,0,this.lens)
     this.prevView=this.camIndex
     this.force=false
     this.visible(d,around?this.view.back:74,this.view.ahead)
-    this.r.setRenderTarget(direct?null:this.mainTarget)
+    this.r.setRenderTarget(this.mainTarget)
     const restore=beginCoachView(this.car,this.camera,!around&&this.camIndex<2&&!still,this.crashes.player)
     const cover=this.car.cover
     if(cover){
       cover.geometry=this.car.shell.geometry
       cover.visible=!!(this.bodyDepth!==false&&restore)
     }
-    const combined=this.mergeStrips!==false&&this.adaptive&&!around&&!still
+    const combined=this.mergeStrips!==false&&!around&&!still
     if(combined)this.bands.begin(this.camera)
     try{
       this.r.render(this.scene,this.camera)
@@ -772,8 +692,7 @@ export class Renderer {
       restore?.()
       if(cover)cover.visible=false
     }
-    if(!direct)this.optics.finish(this.r)
+    this.optics.finish(this.r)
     this.frame++
   }
 }
-function allOrAbove(around,under){return around||under<.9}

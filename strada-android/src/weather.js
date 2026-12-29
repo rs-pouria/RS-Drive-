@@ -78,7 +78,7 @@ export class Rainfall{
     mesh.renderOrder=203
     scene.add(mesh)
   }
-  update(s,cam,h){
+  update(s,cam,h,scale=1){
     const u=this.uniforms,mesh=this.mesh,rate=u.rain.value
     mesh.visible=rate>.008
     if(!mesh.visible)return
@@ -87,6 +87,6 @@ export class Rainfall{
     const p=cam.position
     u.viewerCell.value.set(p.x%32,p.y%16,p.z%32)
     u.resolutionY.value=h
-    mesh.geometry.instanceCount=Math.floor(this.capacity*rate)
+    mesh.geometry.instanceCount=Math.floor(this.capacity*rate*scale)
   }
 }

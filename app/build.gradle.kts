@@ -16,8 +16,8 @@ android {
     applicationId = "com.rsdrive.app"
     minSdk = 24
     targetSdk = 36
-    versionCode = 8
-    versionName = "2.0"
+    versionCode = 9
+    versionName = "2.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -43,8 +43,7 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = true
-      isShrinkResources = true
+      isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -65,7 +64,7 @@ android {
     buildConfig = true
   }
   androidResources {
-    noCompress += listOf("mp3", "webp")
+    noCompress += listOf("mp3")
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   dependenciesInfo {

@@ -1,6 +1,6 @@
 import {icon} from './icons.js'
 import {clamp} from './route.js'
-import {tr} from './i18n.js'
+import {tr,isFa} from './i18n.js'
 
 export const touchLabels={
   steering:['Slider','Buttons'],
@@ -11,7 +11,6 @@ export const touchLabels={
 export const groups=[
   ['Video',[
     ['quality','Graphics','Higher detail draws more distant trees, rocks and road furniture.'],
-    ['ultraLite','Ultra-light mode','Direct single-pass rendering without extra reflections or post-processing. Best for weak phones.'],
     ['dynamic','Adaptive resolution','Adjust resolution while driving to keep the picture moving smoothly.'],
     ['frameLimit','Frame limit','Display follows your screen’s refresh rate.'],
     ['motion','Motion blur','Soften the road and scenery at speed.'],
@@ -29,7 +28,8 @@ export const groups=[
   ['View',[
     ['camera','Camera','Choose where to sit. Cycle cameras while driving with C.'],
     ['hands','Driver gloves','Show the driver’s hands in the cockpit.'],
-    ['sky','Lighting','Journey changes the sun as you drive the route.'],
+    ['sky','Lighting','Choose the time of day, night mode or a continuous day and night cycle.'],
+    ['headlights','Headlights','Auto turns headlights on at dusk, night, rain and tunnels. Press L while driving.'],
     ['weather','Weather','Rain changes visibility, track temperature and tyre grip.'],
     ['layout','Instruments','Minimal removes the route map and tachometer.'],
     ['imperial','Speed & distance','Use miles and mph or kilometres and km/h.'],
@@ -37,8 +37,9 @@ export const groups=[
   ]],
   ['Audio',[
     ['muted','Sound','Mute or restore the entire mix.'],
-    ['sfx','Engine & road','Adjust the engine, traffic, weather and impact sounds.'],
+    ['engine','Engine','Adjust the volume of the car engine and exhaust.'],
     ['music','Music','Set the volume of the in-car soundtrack.'],
+    ['sfx','Sound effects','Adjust the volume of road, tyres, weather, traffic and menu cues.'],
     ['track','Track','Press N while driving to switch tracks.']
   ]],
   ['Touch',[
@@ -69,11 +70,11 @@ export function preferenceRows(app,labels,group){
     const blocked=lockReason(app,key)
     let control,extra=''
     if(blocked)control='<span class="disabledReason">'+blocked+'</span>'
-    else if(key==='sfx'||key==='music'){
+    else if(key==='engine'||key==='sfx'||key==='music'){
       const percent=Math.round(100*p[key])
       return '<label class="row soundLevel" data-action="'+action+'"><span>'+label+'</span><input aria-label="'+label+'" type="range" min="0" max="100" step="1" value="'+percent+'" style="--volume:'+percent+'%"><output>'+percent+'%</output></label>'
-    }else if(key in labels||key==='imperial'||key==='leftPedals'){
-      const value=key==='imperial'?tr(p.imperial?'mph':'km/h'):key==='leftPedals'?tr(p.leftPedals?'Left':'Right'):tr(labels[key][p[key]])
+    }else if(key in labels||key==='imperial'||key==='leftPedals'||key==='lang'){
+      const value=key==='lang'?(p.lang===1?'English':'فارسی'):key==='imperial'?(isFa()?(p.imperial?'مایل (mph)':'کیلومتر (km/h)'):(p.imperial?'mph':'km/h')):key==='leftPedals'?tr(p.leftPedals?'Left':'Right'):tr(labels[key][p[key]])
       control='<span class="end options">'+icon('minus',18)+'<b>'+value+'</b>'+icon('plus',18)+'</span>'
     }else{
       const on=key==='muted'?!p.muted:key==='fullscreen'?(globalThis.AndroidBridge?.isFullscreen?!!globalThis.AndroidBridge.isFullscreen():!!document.fullscreenElement):!!p[key]

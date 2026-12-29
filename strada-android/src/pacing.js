@@ -38,8 +38,8 @@ export function resolutionDelta(window,target=60){
   if(window.seconds<.59)return 0
   const factor=60/(target||60)
   const speed=window.steady/window.seconds*factor
-  if(speed<38)return -.135
-  if(speed<52&&window.lag>window.steady*.14)return -.071
+  if(speed<38)return -.16
+  if(speed<53&&(window.lag>window.steady*.12||window.fast<window.steady*.35))return -.08
   if(speed>58&&window.fast>window.steady*.94)return .044
   return 0
 }

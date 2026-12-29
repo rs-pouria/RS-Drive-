@@ -5,9 +5,9 @@ import {materialImage} from './surface-images.js'
 import {tunnelLampColors} from './tunnels-light.js'
 import {mix,smooth,tunnels,ranges,tunnelShade} from './route.js'
 
-export const surfaceFiles=['weather.webp','chip.webp','fields.webp','beads.webp','bark.webp','schist.webp','slate.webp','groves.webp','treeline.webp','luce.webp','tramonto.webp','aretes.webp']
+export const surfaceFiles=['weather','chip','fields','beads','bark','schist','slate','groves','treeline.webp','luce.webp','tramonto.webp','aretes.webp']
 export async function fetchMaps(names,onLoad,images){
-  const loadOne=async n=>{
+  const items=await Promise.all(names.map(async n=>{
     const f=n.includes('.')?n:n+'.png'
     const t=await materialImage(f,images)
     const key=f.split('.')[0]
@@ -18,19 +18,7 @@ export async function fetchMaps(names,onLoad,images){
     if(['bark','schist','slate'].includes(key))t.anisotropy=2
     onLoad?.()
     return [key,{value:t}]
-  }
-  const items=new Array(names.length)
-  if(images?.touch){
-    // Decode in small pairs on handhelds to avoid a 300+ MB peak RAM spike at boot.
-    for(let i=0;i<names.length;i+=2){
-      const batch=names.slice(i,i+2).map(loadOne)
-      const done=await Promise.all(batch)
-      for(let j=0;j<done.length;j++)items[i+j]=done[j]
-    }
-  }else{
-    const done=await Promise.all(names.map(loadOne))
-    for(let i=0;i<done.length;i++)items[i]=done[i]
-  }
+  }))
   return Object.fromEntries(items)
 }
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),M=()=>new T.Matrix4(),U=value=>({value})
@@ -39,14 +27,15 @@ export class LightRig {
     this.u={...textures,timedRun:U(0),sun:U(V()),keyLight:U(V()),bounce:U(V()),mist:U(V()),
       shadeVP:U(M()), shadeDepth:U(null), shadePixel:U(1/2048), passId:U(0),
       shadeLastVP:U(M()), shadeLast:U(null), shadeHistory:U(0),
-      probe:U(null),mirrorMap:U(null), mirrorVP:U(M()), mirrorMips:U(1), mirrorActive:U(1), lakeActive:U(1),
+      probe:U(null),mirrorMap:U(null), mirrorVP:U(M()),
       terrainReach:U(new T.Vector2(930,467)),
-      clock:U(0),dusk:U(0),seaGate:U(0),waterLevel:U(0),rangeShift:U(0),
+      clock:U(0),dusk:U(0),nightfall:U(0),seaGate:U(0),waterLevel:U(0),rangeShift:U(0),
       damp:U(1), rain:U(0), rainCloud:U(0), canopySample:U(new T.Vector2()),under:U(0), tunnelHue:U(V(.98,.90,.76)), odometer:U(0), forest:U(0), sight:U(650),
       eyePos:U(V()),playerPos:U(V()),playerDir:U(V()), brakePower:U(0),lampsOn:U(0),wind:U(0),
       lampOutput:U(lampField()),
       cars:U(Array.from({length:6},()=>new T.Vector4(1e4,0,1e4,0))),
       axes:U(Array.from({length:6},()=>V(0,0,-1))),
+      activeCars:U(0),
     }
     this.style='afternoon'
     this.weather=0
@@ -59,22 +48,52 @@ export class LightRig {
     u.rain.value=rain
     u.damp.value=wetness
     u.rainCloud.value=cover
-    const a=this.style==='sunset'?1:this.style==='journey'?smooth(12500,23500,d):0
-    const az=-.536
-    const h=mix(.206,.062,a)
+    let a=0,night=0
+    if(this.style==='sunset'){
+      a=1
+    }else if(this.style==='journey'){
+      a=smooth(12500,23500,d)
+    }else if(this.style==='night'){
+      a=1;night=1
+    }else if(this.style==='cycle'){
+      const p=(((time||0)/180+.14)%1+1)%1
+      a=smooth(.22,.36,p)*(1-smooth(.87,1,p))
+      night=smooth(.36,.45,p)*(1-smooth(.78,.87,p))
+    }
+    const az=-.536-.22*night
+    const h=mix(mix(.206,.062,a),-.07,night)
     u.canopySample.value.set(0,0)
     u.clock.value=time%2048
     u.dusk.value=a
+    u.nightfall.value=night
     u.seaGate.value=smooth(17260,20620,d)
     u.sun.value.set(Math.sin(az)*Math.cos(h),Math.sin(h),-Math.cos(az)*Math.cos(h))
-    u.keyLight.value.set(mix(1.09,1.22,a),mix(.94,.639,a),mix(.71,.32,a))
-    u.bounce.value.set(mix(.465,.378,a),mix(.495,.341,a),mix(.547,.39,a))
-    u.mist.value.set(mix(.728,.803,a),mix(.805,.623,a),mix(.871,.571,a))
+    const kx=mix(mix(1.09,1.22,a),.105,night)
+    const ky=mix(mix(.94,.639,a),.138,night)
+    const kz=mix(mix(.71,.32,a),.225,night)
+    const bx=mix(mix(.465,.378,a),.048,night)
+    const by=mix(mix(.495,.341,a),.066,night)
+    const bz=mix(mix(.547,.39,a),.112,night)
+    const mx=mix(mix(.728,.803,a),.032,night)
+    const my=mix(mix(.805,.623,a),.046,night)
+    const mz=mix(mix(.871,.571,a),.088,night)
+    u.keyLight.value.set(kx,ky,kz)
+    u.bounce.value.set(bx,by,bz)
+    u.mist.value.set(mx,my,mz)
     if(cover>0){
       const k=u.keyLight.value,b=u.bounce.value,m=u.mist.value
-      k.multiplyScalar(1-.933*cover)
-      b.set(mix(b.x,.489-a*.079,cover),mix(b.y,.541-a*.131,cover),mix(b.z,.593-a*.151,cover))
-      m.set(mix(m.x,.566-a*.107,cover),mix(m.y,.625-a*.159,cover),mix(m.z,.675-a*.171,cover))
+      k.multiplyScalar(1-.933*cover*(1-.35*night))
+      const dayScale=1-.88*night
+      b.set(
+        mix(b.x,(.489-a*.079)*dayScale+.032*night,cover),
+        mix(b.y,(.541-a*.131)*dayScale+.044*night,cover),
+        mix(b.z,(.593-a*.151)*dayScale+.072*night,cover)
+      )
+      m.set(
+        mix(m.x,(.566-a*.107)*dayScale+.025*night,cover),
+        mix(m.y,(.625-a*.159)*dayScale+.035*night,cover),
+        mix(m.z,(.675-a*.171)*dayScale+.064*night,cover)
+      )
     }
     u.under.value=tunnelShade(d)
     u.odometer.value=d
@@ -101,14 +120,14 @@ uniform mat4 shadeLastVP;
 uniform float shadeHistory;
 uniform sampler2D fields;
 uniform mat4 shadeVP;
-uniform float shadePixel,passId,dusk,clock,rangeShift,under,sight,forest,rainCloud;
+uniform float shadePixel,passId,dusk,nightfall,clock,rangeShift,under,sight,forest,rainCloud;
 float sat(float x){return clamp(x,0.,1.);}
 float sq(float x){return x*x;}
 vec3 safeNorm(vec3 x){return x*inversesqrt(max(1.e-8,dot(x,x)));}
 float sunShaft(vec3 v){float k=max(0.,dot(v,sun));return k*k*k*k;}
 vec3 fogTint(vec3 v){
   float k=sunShaft(v);
-  return mist*(.78+.22*k)+vec3(.132,.082,.027)*k*(1.-rainCloud);
+  return mist*(.78+.22*k*(1.-nightfall))+vec3(.132,.082,.027)*k*(1.-rainCloud)*(1.-nightfall);
 }
 vec3 aerial(vec3 col,vec3 p){
   vec3 ray=p-cameraPosition;
@@ -157,7 +176,7 @@ float hash21(vec2 p){
 export const skyFunctions=/*glsl*/`
 uniform sampler2D luce,tramonto,aretes,lagoMap;
 uniform mat4 lagoVP;
-uniform float seaGate, lakeActive;
+uniform float seaGate;
 const float itau=.15915494309;
 vec3 air(vec3 d,float u){
   // Both lookup tables describe the same 3D cloud. Their channels contain
@@ -186,6 +205,14 @@ vec3 air(vec3 d,float u){
   vec3 color=mix(day,late,dusk);
   vec3 lamp=mix(vec3(1.,.954,.863),vec3(1.,.595,.256),dusk);
   color=mix(color,mix(vec3(.967,.973,.983),vec3(.956,.555,.437),dusk),high*(.378+.53*broad));
+  float moonGlow=0.;
+  if(nightfall>.001){
+    vec3 moonDir=normalize(vec3(.42,.36,-.83));
+    moonGlow=sat(dot(d,moonDir));
+    vec3 nightSky=mix(vec3(.026,.042,.092),vec3(.005,.009,.024),1.-exp(-height*3.8));
+    nightSky+=vec3(.048,.074,.138)*pow(moonGlow,6.)*(1.-rainCloud);
+    color=mix(color,nightSky,nightfall);
+  }
   // Front layers filter the light from behind them. Keep the lower
   // surface cool to separate bright, sun-facing edges from the core.
   vec3 foot=mix(vec3(.251,.282,.346),vec3(.187,.18,.264),dusk);
@@ -195,9 +222,10 @@ vec3 air(vec3 d,float u){
   vec3 cloud=ambient+lamp*glow*(silver*.737+inner*.263);
   float back=mix(.763,.31,dusk);
   cloud+=vec3(.161,.155,.14)*s8*strength*back;
+  cloud=mix(cloud,cloud*.11+vec3(.024,.034,.064)*strength,nightfall);
   color=color*(1.-strength)+cloud;
   float halo=solar*solar;
-  color+=lamp*(shoulder*.128+halo*.299+halo*halo*.41)*(.412+.588*(1.-volume.r));
+  color+=lamp*(shoulder*.128+halo*.299+halo*halo*.41)*(.412+.588*(1.-volume.r))*(1.-nightfall);
   // Do not wipe out the storm texture when the rain reaches the valley.
   float y=dot(color,vec3(.213,.715,.072));
   vec3 storm=mist*(.911+(y-.61)*.769-.327*broad);
@@ -207,12 +235,31 @@ vec3 air(vec3 d,float u){
   float disc=smoothstep(.999932,.999961,s);
   float corona=.22*pow(s,467.)+.243*pow(s,1968.);
   color+=mix(vec3(1.,.942,.844),vec3(1.,.807,.461),dusk)*
-    (corona+disc*.652)*(1.-rainCloud)*(.801+.199*(1.-volume.r));
+    (corona+disc*.652)*(1.-rainCloud)*(.801+.199*(1.-volume.r))*(1.-nightfall);
+  if(nightfall>.04&&d.y>.004){
+    vec2 starUV=vec2(u,asin(clamp(d.y,0.,1.))*.6366198);
+    vec2 sg=starUV*vec2(260.,110.);
+    vec2 sid=floor(sg),sf=fract(sg)-.5;
+    float rnd=hash21(sid);
+    if(rnd>.932){
+      vec2 jit=vec2(hash21(sid+11.3),hash21(sid+27.7))-.5;
+      float d2=dot(sf-jit*.55,sf-jit*.55);
+      float twinkle=.74+.26*sin(clock*(1.4+4.2*fract(rnd*19.3))+rnd*91.7);
+      float star=smoothstep(.046,.003,d2)*smoothstep(.932,.998,rnd)*twinkle;
+      float clearSky=smoothstep(.01,.16,d.y)*(1.-.85*strength)*(1.-rainCloud);
+      vec3 starHue=mix(vec3(.78,.86,1.),vec3(1.,.91,.76),fract(rnd*31.7));
+      color+=starHue*star*(1.35*nightfall*clearSky);
+    }
+    float moonDisc=smoothstep(.99982,.99991,moonGlow);
+    float moonHalo=.11*pow(moonGlow,240.)+.05*pow(moonGlow,48.);
+    float clearM=(1.-rainCloud)*(.35+.65*(1.-volume.r))*nightfall;
+    color+=vec3(.76,.85,1.)*(moonHalo+moonDisc*.95)*clearM;
+  }
   return color;
 }
 vec3 mountain(vec3 d,float u,float angle,vec3 sky){
   float ua=u+rangeShift*itau;
-  float cosSun=sunShaft(d);
+  float cosSun=sunShaft(d)*(1.-nightfall);
   // The valley narrows to a broken line of headlands where it opens
   // onto the water. Taller peaks stay behind the driver in the east.
   // Looking out of the bay the alpine skyline recedes into the low
@@ -222,6 +269,7 @@ vec3 mountain(vec3 d,float u,float angle,vec3 sky){
   float relief=.947/(1.+sea*sea*(3.74+1.62*cosSun));
   vec2 suv=vec2(ua,(angle/relief+.051)/.47);
   vec4 mountain=textureLod(aretes,suv,passId*.75+.03);
+  if(mountain.a<=.001)return sky;
   // Resolve the cold snow flutes against the warmer western faces.
   // Limit local contrast to solid texels so a distant ridge never gains
   // a fringe where it meets the sky.
@@ -237,6 +285,7 @@ vec3 mountain(vec3 d,float u,float angle,vec3 sky){
   vec3 warm=vec3(1.,.59,.281)*cosSun;
   ridge=mix(ridge,ridge*vec3(.574,.547,.641)+warm*.29,dusk);
   ridge=mix(ridge,(ridge*.419+vec3(.183,.216,.254))*(1.-dusk*.25),sea);
+  ridge=mix(ridge,ridge*vec3(.072,.092,.152),nightfall);
   vec2 puv=vec2(ua*8.,angle*3.35);
   vec3 billow=textureLod(fields,puv+vec2(clock/2048.,0.),1.341+passId).rgb;
   vec3 eddies=textureLod(fields,vec2(ua*22.,angle*12.)+billow.gb*.067,2.1+passId).rgb;
@@ -247,7 +296,7 @@ vec3 mountain(vec3 d,float u,float angle,vec3 sky){
   ridge=mix(ridge,fogTint(d)*1.126,fog);
   ridge+=cosSun*cosSun*vec3(.091,.077,.062)*(1.-.734*summit);
   ridge=mix(ridge,mist,.81*rainCloud);
-  ridge=mix(ridge,mist*.784+.082*warm,sea*.37);
+  ridge=mix(ridge,mist*.784+.082*warm*(1.-nightfall),sea*.37);
   vec3 c=mix(sky,ridge,mountain.a);
   return c;
 }
@@ -279,14 +328,18 @@ vec3 lake(vec3 d,vec3 camera){
   // tile. Resolve that missing band of reflected energy in angular space
   // with log spacing in distance and an unbroken periodic azimuth.
   float distant=smoothstep(183.,1184.,t)*smoothstep(.0,.032,-d.y);
-  float pitch=log(.028-d.y);
-  vec2 quarter=vec2(atan(d.x,-d.z)*itau,pitch);
-  vec2 bearing=camera.xz*vec2(.00018,.00014);
-  vec4 swellFar=textureLod(onda,quarter*vec2(2.,.241)+bearing+vec2(-1.,4.)*epoch,.18+.61*passId)-.5;
-  vec4 crest=textureLod(onda,quarter*vec2(5.,.448)+bearing.yx*2.-vec2(4.,-7.)*epoch,.241+.53*passId)-.5;
-  vec2 run=swellFar.ba*.54+crest.ba*.46;
-  vec2 seaFace=distant*(swellFar.rg*.028+run*.072);
-  ripples+=seaFace;
+  vec4 swellFar=vec4(0.),crest=vec4(0.);
+  vec2 run=vec2(0.),seaFace=vec2(0.);
+  if(distant>.0001){
+    float pitch=log(.028-d.y);
+    vec2 quarter=vec2(atan(d.x,-d.z)*itau,pitch);
+    vec2 bearing=camera.xz*vec2(.00018,.00014);
+    swellFar=textureLod(onda,quarter*vec2(2.,.241)+bearing+vec2(-1.,4.)*epoch,.18+.61*passId)-.5;
+    crest=textureLod(onda,quarter*vec2(5.,.448)+bearing.yx*2.-vec2(4.,-7.)*epoch,.241+.53*passId)-.5;
+    run=swellFar.ba*.54+crest.ba*.46;
+    seaFace=distant*(swellFar.rg*.028+run*.072);
+    ripples+=seaFace;
+  }
   vec3 norm=normalize(vec3(ripples.x,1.,ripples.y));
   vec3 ray=reflect(d,norm);
   vec3 sky=atmosphere(vec3(ray.x,abs(ray.y),ray.z));
@@ -296,24 +349,24 @@ vec3 lake(vec3 d,vec3 camera){
   float r=sqrt(fresnel);
   vec3 tint=mix(vec3(.032,.219,.268),vec3(.081,.325,.359),smoothstep(.19,.872,gust.g));
   tint=mix(tint,tint*vec3(.91,.649,.737),dusk);
+  tint=mix(tint,tint*vec3(.14,.18,.31),nightfall);
   float caustic=(gust.x-.5)*.235+(banding.g-.5)*.237+(swell.g-.5)*.108;
   vec3 water=tint*(1.+caustic);
-  vec3 shore=vec3(0.);
-  float reflectivity=0.;
-  if(lakeActive>.5){
-    vec4 hit=lagoVP*vec4(p.x,0.,p.y,1.);
-    vec2 spot=hit.xy/hit.w*.5+.5;
-    float reach=1.-smoothstep(1483.,5370.,t);
-    float mask=min(min(spot.x,spot.y),min(1.-spot.x,1.-spot.y));
-    vec2 distortion=ripples*mix(vec2(.226,.491),vec2(.074,.247),grazing)*(.225+.775*reach);
-    vec2 uv=spot+distortion+seaFace*vec2(.053,.151);
+  vec4 hit=lagoVP*vec4(p.x,0.,p.y,1.);
+  vec2 spot=hit.xy/hit.w*.5+.5;
+  float reach=1.-smoothstep(1483.,5370.,t);
+  float mask=min(min(spot.x,spot.y),min(1.-spot.x,1.-spot.y));
+  vec2 distortion=ripples*mix(vec2(.226,.491),vec2(.074,.247),grazing)*(.225+.775*reach);
+  // Blur in the long axis of the reflection lobe. Alpha and radiance
+  // are filtered together to keep luminous water visible between masts.
+  vec2 uv=spot+distortion+seaFace*vec2(.053,.151);
+  vec4 remote=textureLod(lagoMap,uv,0.);
+  if(distant>.0001){
     vec2 widthUV=vec2(.00161,.00424)*distant;
-    vec4 remote=texture2D(lagoMap,uv)*.438;
-    remote+=texture2D(lagoMap,uv+widthUV)*.281;
-    remote+=texture2D(lagoMap,uv-widthUV)*.281;
-    shore=remote.rgb/max(remote.a,.21);
-    reflectivity=remote.a*step(.01,hit.w)*smoothstep(0.,.056,mask);
+    remote=remote*.438+textureLod(lagoMap,uv+widthUV,0.)*.281+textureLod(lagoMap,uv-widthUV,0.)*.281;
   }
+  vec3 shore=remote.rgb/max(remote.a,.21);
+  float reflectivity=remote.a*step(.01,hit.w)*smoothstep(0.,.056,mask);
   vec3 reflection=mix(sky,shore,reflectivity);
   vec3 c=mix(water,reflection,.062+.73*r);
   // Occluded piers and shores interrupt the sky's long golden reflection.
@@ -327,9 +380,15 @@ vec3 lake(vec3 d,vec3 camera){
   float facets=clamp(.793+3.07*run.y+.603*crest.x,.237,1.378);
   s*=mix(1.,facets,distant);
   c*=1.+distant*(.261*run.y+.196*swellFar.x+.117*crest.y);
-  c+=mix(vec3(1.,.822,.593),vec3(1.,.5,.18),dusk)*(2.24*s+split)*(1.-.924*reflectivity)*(1.-rainCloud);
+  c+=mix(vec3(1.,.822,.593),vec3(1.,.5,.18),dusk)*(2.24*s+split)*(1.-.924*reflectivity)*(1.-rainCloud)*(1.-nightfall);
+  if(nightfall>.04){
+    vec3 moonDir=normalize(vec3(.42,.36,-.83));
+    float ms=pow(clamp(dot(ray,moonDir),0.,1.),mix(1050.,240.,width));
+    float mGlit=pow(max(0.,dot(normalize(ray.xz),normalize(moonDir.xz))),48.)*exp(-abs(ray.y-moonDir.y)*5.5);
+    c+=vec3(.56,.68,.95)*(1.35*ms+mGlit*.18)*nightfall*(1.-.924*reflectivity)*(1.-rainCloud);
+  }
   c=mix(c,mist,(.42+.385*smoothstep(155.,1130.,t))*rainCloud);
-  c+=vec3(.068,.063,.078)*seaGate*(1.-rainCloud);
+  c+=vec3(.068,.063,.078)*seaGate*(1.-rainCloud)*(1.-.82*nightfall);
   c=mix(c,fogTint(d),.43*smoothstep(2000.,10000.,t));
   if(d.y>-.005)c=mix(atmosphere(d),c,smoothstep(.0,.005,-d.y));
   return c;

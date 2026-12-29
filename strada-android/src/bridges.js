@@ -143,10 +143,11 @@ const bridgeFragment=/*glsl*/`
       }else if(kind==6.)col+=age*vec3(.162,-.047,-.098);
       else if(kind==0.)tone*=1.-runoff*.177;
       col*=tone;
-      float amplitude=mix(.007,.0015,metal);
-      if(kind==1.||kind==6.)amplitude=.026;
-      vec3 bumped=perturbed(n,atlas.g+grain*.049,amplitude*(1.-smoothstep(42.,71.,dist)));
-      if(dist<71.)n=bumped;
+      if(dist<71.){
+        float amplitude=mix(.007,.0015,metal);
+        if(kind==1.||kind==6.)amplitude=.026;
+        n=perturbed(n,atlas.g+grain*.049,amplitude*(1.-smoothstep(42.,71.,dist)));
+      }
       reflectivity=mix(.061,.55,metal);
       if(kind==3.){
         reflectivity=.072+damp*(.121+.146*dirt.y);

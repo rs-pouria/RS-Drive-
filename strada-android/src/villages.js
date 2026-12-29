@@ -68,7 +68,8 @@ function villageSurface(u,atlas,shelter){
         vec3 wall=im.rgb*(tile==14.?mix(vec3(1.),Tint,1.-im.a):Tint);
         float shelter=texture2D(shadowAtlas,shadeUV).r;
         float shade=surfaceLight(P,n);
-        if(passId<.5 && tile<8.5){
+        float dist=distance(cameraPosition,P);
+        if(passId<.5 && tile<8.5 && dist<89.){
           // Recover shallow relief from the masonry joints and timber grain.
           // Keep the geometric normal for the stable shadow receiver above.
           vec3 a=dFdx(P),b=dFdy(P);
@@ -77,7 +78,7 @@ function villageSurface(u,atlas,shelter){
           float value=dot(im.rgb,vec3(.39,.5,.11));
           vec3 slope=(dFdx(value)*rx+dFdy(value)*ry)*sign(det)/max(abs(det),.0000001);
           float strength=tile==1.?.021:tile==3.?.017:tile==4.?.013:.006;
-          strength*=1.-smoothstep(33.,89.,distance(cameraPosition,P));
+          strength*=1.-smoothstep(33.,89.,dist);
           n=safeNorm(n-clamp(strength*slope,vec3(-.175),vec3(.175)));
         }
         float nl=sat(dot(n,sun));

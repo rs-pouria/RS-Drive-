@@ -5,12 +5,14 @@ import {resolutionDelta} from './pacing.js'
 
 const {min,max,sqrt,round}=Math
 const limit=(v,a,b)=>min(b,max(a,v))
-export function resolutionPlan(profile,width,height,dpr,rate=60){
+export function resolutionPlan(profile,width,height,dpr,rate=60,handheld=false){
   const area=min(max(4,width*height*dpr*dpr),profile.pixels)
   const maxScale=profile.scale||1
-  const minFloor=globalThis.AndroidBridge?.42:.31
-  const floor=min(maxScale,limit(sqrt((globalThis.AndroidBridge?320000:530000)/area),minFloor,.69))
-  const initial=min(maxScale,limit(sqrt((60/(rate||60))*(profile.density>1.3?905000:1170000)/area),floor,1.02))
+  // Keep the dynamic range on small windows and 2x displays. A 4K monitor
+  // need not start a drive by shading four times the pixels of a HD screen.
+  const floor=min(maxScale,limit(sqrt((handheld&&profile.scale===0?260000:530000)/area),.31,.69))
+  const target=handheld&&profile.scale===0?880000:(profile.density>1.3?905000:1170000)
+  const initial=min(maxScale,limit(sqrt((60/(rate||60))*target/area),floor,handheld&&profile.scale===0?.95:1.02))
   return {floor,initial,maxScale}
 }
 
@@ -38,8 +40,7 @@ export function nextScale(current,plan,window,target=60,gpuMs=0){
 export class WorkTimer {
   constructor(gl){
     this.gl=gl
-    // Disjoint timer queries stall or return noisy readings on many Adreno/Mali drivers.
-    this.ext=globalThis.AndroidBridge?null:gl.getExtension('EXT_disjoint_timer_query_webgl2')
+    this.ext=gl.getExtension('EXT_disjoint_timer_query_webgl2')
     this.tick=0
     this.epoch=0
     this.samples=[]

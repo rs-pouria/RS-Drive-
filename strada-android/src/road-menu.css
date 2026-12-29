@@ -230,3 +230,120 @@
  #overlay:is(.pause,.settings,.controls,.lobby) .panel h1{font-size:25px}
  #overlay.settings .optionHelp{display:none}
 }
+
+/* Persian (RTL) typography and layout polish while keeping HUD/touch physical positions */
+html[data-lang="fa"] :is(#load .routeName,#place,#standing span,#discipline,#units,#driveMode,.panel h1,.row,.hints,.breadcrumb,.kicker,.subhead,.detail,.dataRows>div,.photo .tip,.focusRing button,.lapChart thead th,.places thead th,.driveTag,#overlay.settings .settingTabs button,#overlay.settings .row .end.options){
+ letter-spacing:0!important;
+ text-transform:none;
+}
+html[data-lang="fa"] #load .routeName{margin:.85em 0 0 0}
+html[data-lang="fa"] .panel h1,
+html[data-lang="fa"] #overlay:is(.pause,.settings,.controls,.lobby,.duoFinish,.exitPair) .panel h1{
+ transform:none;
+ line-height:1.18;
+}
+html[data-lang="fa"] .panel :is(nav,.stack),
+html[data-lang="fa"] .row,
+html[data-lang="fa"] #overlay:is(.pause,.settings,.controls,.lobby,.duoFinish,.exitPair) .panel .row,
+html[data-lang="fa"] .optionHelp,
+html[data-lang="fa"] .driveNote,
+html[data-lang="fa"] .driveMessage,
+html[data-lang="fa"] .touchGuide,
+html[data-lang="fa"] .dataRows,
+html[data-lang="fa"] .lapChart,
+html[data-lang="fa"] .recordNote,
+html[data-lang="fa"] .ideal,
+html[data-lang="fa"] .photoNote,
+html[data-lang="fa"] .loadMeter,
+html[data-lang="fa"] .photo .tip,
+html[data-lang="fa"] #now,
+html[data-lang="fa"] #signal span{
+ direction:rtl;
+}
+html[data-lang="fa"] .panel :is(.kicker,.subhead,.detail){
+ direction:rtl;
+ text-align:right;
+ width:100%;
+}
+html[data-lang="fa"] .row{
+ text-align:right;
+ padding:.12em 1.15em 0 5.2%;
+}
+html[data-lang="fa"] .row>.end{
+ margin-left:0;
+ margin-right:auto;
+}
+html[data-lang="fa"] .row:after{
+ border-left:0;
+ border-right:2px solid #ffc657;
+}
+html[data-lang="fa"] #overlay:is(.pause,.settings,.controls,.lobby,.duoFinish,.exitPair) .panel .row{
+ border-left:0;
+ border-right:3px solid transparent;
+ text-align:right;
+}
+html[data-lang="fa"] #overlay:is(.pause,.settings,.controls,.lobby,.duoFinish,.exitPair) .row:is(.selected,:focus-visible){
+ border-right-color:var(--gold);
+}
+html[data-lang="fa"] #overlay:is(.pause,.lobby,.duoFinish,.exitPair) .row.selected{
+ border-right-color:#ffbe38;
+}
+html[data-lang="fa"] #overlay.settings .row>span:first-child{
+ margin-right:0;
+ margin-left:auto;
+ text-align:right;
+}
+html[data-lang="fa"] #overlay.settings .switch{
+ margin-right:0;
+ margin-left:.72em;
+}
+html[data-lang="fa"] #overlay.settings .disabledReason{
+ margin-right:0;
+ margin-left:.85em;
+}
+html[data-lang="fa"] #overlay.settings .soundLevel input{
+ margin-right:0;
+ margin-left:.5em;
+}
+html[data-lang="fa"] #overlay.settings .soundLevel output{
+ text-align:left;
+ margin-right:0;
+ margin-left:.7em;
+ direction:ltr;
+ unicode-bidi:isolate;
+}
+html[data-lang="fa"] .places td:first-child,
+html[data-lang="fa"] .places th:nth-child(2),
+html[data-lang="fa"] .lapChart th:first-child{
+ text-align:right;
+}
+html[data-lang="fa"] .places td i{
+ margin-right:0;
+ margin-left:.65em;
+}
+html[data-lang="fa"] .lapChart td{
+ text-align:left;
+ direction:ltr;
+ unicode-bidi:isolate;
+}
+html[data-lang="fa"] #chrono,
+html[data-lang="fa"] #rival,
+html[data-lang="fa"] #penalty,
+html[data-lang="fa"] #fps,
+html[data-lang="fa"] .dataRows b,
+html[data-lang="fa"] .loadNumber{
+ direction:ltr;
+ unicode-bidi:isolate;
+}
+html[data-lang="fa"] .hints{
+ direction:rtl;
+}
+html[data-lang="fa"] .boarding{
+ direction:rtl;
+}
+html[data-lang="fa"] #overlay .route .row .end,
+html[data-lang="fa"] #overlay .lookouts .row .end{
+ direction:ltr;
+ unicode-bidi:isolate;
+}
+

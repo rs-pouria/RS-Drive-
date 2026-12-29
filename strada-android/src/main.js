@@ -19,90 +19,89 @@ import {HUD} from './hud.js'
 import {Menu} from './menu.js'
 import {Duo} from './duo.js'
 import {AudioDirector,tracks} from './audio.js'
-import {tr,setLocale,getLocale} from './i18n.js'
+import {setLocale,tr} from './i18n.js'
 
 const params=new URLSearchParams(location.search)
 const staging=params.get('test')==='1'
 const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
 const saveKey='strada-passo-sera-1'
-const isNode=typeof process!=='undefined'&&!!process.versions?.node
-
-function detectAndroidUltraLite(){
-  if(!globalThis.AndroidBridge)return false
-  try{
-    if(globalThis.AndroidBridge.isLowRam?.())return true
-    const ram=Number(globalThis.AndroidBridge.getRamGb?.()||0)
-    if(ram>0&&ram<=3.8)return true
-  }catch{}
-  return false
-}
-function detectAndroidStarterQuality(){
-  if(!globalThis.AndroidBridge)return 0
-  try{
-    if(globalThis.AndroidBridge.isLowRam?.())return 0
-    const ram=Number(globalThis.AndroidBridge.getRamGb?.()||0)
-    if(ram>0&&ram<=3.8)return 0 // ultraLite=true + Auto
-    if(ram>3.8&&ram<=5.8)return 1 // Lite direct-pass
-    if(ram>5.8&&ram<=7.8)return 2 // Medium balanced
-  }catch{}
-  return 0
+const isNodeTest=typeof process!=='undefined'&&!!process.versions?.node
+const TAU=Math.PI*2
+const VISUAL_FIELDS=['d','l','vel','time','yaw','pitch','roll','heave','steer','camYaw','camRoll','shake','rpm']
+const VISUAL_ANGLES=['rearWheel','frontWheel']
+function lerpAngle(a,b,t){
+  let diff=(b-a)%TAU
+  if(diff>Math.PI)diff-=TAU
+  else if(diff<-Math.PI)diff+=TAU
+  return a+diff*t
 }
 function settings(){
-  const autoUltra=detectAndroidUltraLite()
   const p={
-    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,
-    quality:detectAndroidStarterQuality(),ultraLite:autoUltra,lowAudio:autoUltra,
-    dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,
-    cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,
-    motion:!matchMedia('(prefers-reduced-motion: reduce)').matches&&!autoUltra,
+    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,lang:isNodeTest?1:0,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
-    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,
-    lang:isNode?1:0,
-    paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
+    muted:false,track:0,rival:0,engine:.8,sfx:.8,music:.38,headlights:0,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
   }
   if(staging)return p
   let data
   try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
-  if(!data){
-    if(globalThis.AndroidBridge)p.imperial=false
-    return p
-  }
-  const caps={steering:1,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1,lang:1}
+  if(!data)return p
+  const caps={steering:1,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:4,headlights:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1,lang:1}
   for(const key in p){
     const value=data[key]
     if(typeof value==='boolean'&&typeof p[key]==='boolean')p[key]=value
-    if(typeof value==='number'&&Number.isFinite(value)){
+    if(typeof p[key]==='number'&&Number.isFinite(value)){
       if(key in caps)p[key]=clamp(Math.round(value),0,caps[key])
       else p[key]=clamp(value,0,key==='best'?1e6:1)
     }
   }
-  if(globalThis.AndroidBridge&&!data.v2Reset){
-    // Apply clean v2.0 smart defaults once for upgraded users without erasing car/paint/best.
-    p.ultraLite=autoUltra
-    p.lowAudio=autoUltra
-    p.quality=detectAndroidStarterQuality()
-    if(autoUltra)p.motion=false
-  }
-  if(globalThis.AndroidBridge&&!data.pacing60){
-    if(p.frameLimit===2)p.frameLimit=0
-    p.pacing60=true
-  }
+  // One-time migration: older Android builds defaulted to an uncapped frame
+  // rate, which overheats phones and makes them throttle. Move to 60 FPS once;
+  // the player can still choose Display afterwards.
+  if(globalThis.AndroidBridge&&!data.pacing60){if(p.frameLimit===2)p.frameLimit=0;p.pacing60=true}
+  else if(data.pacing60)p.pacing60=true
+  // One-time restore from v2.0: reset graphics preset back to full-quality Auto
+  // and clear any cached detail step so flagships immediately regain full fidelity.
+  if(globalThis.AndroidBridge&&!data.v21Restore){
+    p.quality=0;p.dynamic=true;p.motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
+    try{localStorage.removeItem('rs-detail')}catch{}
+    p.v21Restore=true
+  }else if(data.v21Restore)p.v21Restore=true
   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
   p.designs=lineup.map((_,i)=>designFor(data.designs?.[i]))
   return p
 }
+// First guess for the Android detail step: prefer real physical RAM from AndroidBridge
+// so 6/8/12+ GB devices never get misclassified as low-end by WebView's capped deviceMemory.
+function initialDetail(){
+  if(!globalThis.AndroidBridge)return 0
+  try{
+    const saved=localStorage.getItem('rs-detail')
+    if(saved!==null)return clamp(Math.round(Number(saved))||0,0,2)
+  }catch{}
+  try{
+    if(globalThis.AndroidBridge.isLowRam?.())return 2
+    const ram=Number(globalThis.AndroidBridge.getRamGb?.()||0)
+    if(ram>0){
+      if(ram<=2.8)return 2
+      if(ram<=4.3)return 1
+      return 0
+    }
+  }catch{}
+  const memory=navigator.deviceMemory||4,cores=navigator.hardwareConcurrency||4
+  return memory<=2||cores<=4?2:memory<=4?1:0
+}
 function fatal(e){
   console.error(e)
   loader.hidden=false;loader.className='error'
-  document.getElementById('loadMessage').textContent=tr(/webgl|context/i.test(e?.message)?
-    'WebGL 2 is unavailable. Enable graphics acceleration in your browser and refresh this page.':
-    'The game could not load. ')+(e?.message||tr('Please check the game files and refresh.'))
+  document.getElementById('loadMessage').textContent=/webgl|context/i.test(e?.message)?
+    tr('WebGL 2 is unavailable. Enable graphics acceleration in your browser and refresh this page.'):
+    tr('The game could not load. ')+(e?.message||tr('Please check the game files and refresh.'))
 }
 export class Strada {
   constructor(){
     this.prefs=settings()
-    if(!isNode)setLocale(this.prefs.lang?'en':'fa')
+    setLocale(this.prefs.lang===1?'en':'fa')
     this.pacer=new FramePacer()
     this.hud=new HUD(name=>this.action(name))
     this.state=new Drive((type,data)=>this.event(type,data))
@@ -112,7 +111,7 @@ export class Strada {
     this.audio=new AudioDirector(this.prefs)
     this.audio.onTrack=id=>{
       this.save()
-      if(!this.menu.page)this.hud.toast(tr('Now playing')+'   /   '+tracks[id],3)
+      if(!this.menu.page)this.hud.toast(tr('Now playing   /   '+tracks[id]),3)
     }
     this.input=new Input(this)
     this.menu=new Menu(this)
@@ -120,45 +119,52 @@ export class Strada {
     this.hideHud=false
     this.record=false
     this.fps=0
+    this.detail=initialDetail()
     this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
     this.still=true;this.samples=0;this.saving=false
     this.step=0
-    this.last=0;this.lastDraw=0;this.autoScale=.88;this.cooldown=0
-    this.panelRate=-1
-    this.slowStreak=0
+    this.prevVisual=null;this.renderView=null;this.renderProto=null
+    this.last=0;this.lastDraw=0;this.autoScale=.88;this.cooldown=0;this.nextHud=0
     this.resetStats()
     this.frame=this.frame.bind(this)
     this.dirty=true
     globalThis.__stradaApp=this
   }
+  snapVisual(s){
+    const p=this.prevVisual||(this.prevVisual={})
+    for(const k of VISUAL_FIELDS)p[k]=s[k]||0
+    for(const k of VISUAL_ANGLES)p[k]=s[k]||0
+  }
+  visualState(s,alpha){
+    const p=this.prevVisual
+    if(!p||alpha>=.9999||s.finished||s.wrecked||Math.abs(s.d-p.d)>8)return s
+    if(this.renderProto!==s){
+      this.renderProto=s
+      this.renderView=Object.create(s)
+    }
+    const v=this.renderView
+    for(const k of VISUAL_FIELDS){
+      const a=p[k],b=s[k]||0
+      v[k]=a+(b-a)*alpha
+    }
+    for(const k of VISUAL_ANGLES)v[k]=lerpAngle(p[k],s[k]||0,alpha)
+    v.wheel=v.rearWheel
+    return v
+  }
   handleAndroidBack(){
     if(!this.ready)return false
     if(this.menu.page){
-      this.menu.back()
+      this.menu.act('back')
       return true
     }
-    if(this.state.started){
-      this.menu.show('pause')
-      return true
-    }
-    return false
-  }
-  onMemoryPressure(level=10){
-    const aggressive=level>=60
-    this.game?.trimMemory?.(aggressive)
-    if(aggressive&&globalThis.AndroidBridge&&!this.prefs.ultraLite&&this.prefs.quality<=1){
-      this.prefs.ultraLite=true
-      this.prefs.lowAudio=true
-      this.quality()
-      this.save()
-    }
-    this.invalidate()
+    this.action('pause')
+    return true
   }
   async prepare(){
     const report=loaderProgress(loader,document.getElementById('loadMessage'),!!window.__stradaFiles)
     report(0,tr('Opening the route'))
     const game=this.game=new Renderer(canvas,v=>report(.54*v,tr(v<.49?'Loading the landscape':'Preparing the road')))
-    await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()},!!this.prefs.ultraLite),this.trial.prepare(this.prefs.best,staging)])
+    await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()}),this.trial.prepare(this.prefs.best,staging)])
     this.hud.chart.attach(game)
     this.workTimer=new WorkTimer(game.r.getContext())
     const sample=this.audio.surfaceMaps(game.rig.u,game.r,game.funivia?.run)
@@ -169,7 +175,7 @@ export class Strada {
     this.state.reset()
     this.journey.begin(this.state)
     report(.55,tr('Preparing the light'))
-    await Promise.all([sample,warmDevice(game,(v,stage)=>report(.55+.4*v,tr(stage)),this.prefs.camera===4)])
+    await Promise.all([sample,warmDevice(game,(v,stage)=>report(.55+.4*v,stage),this.prefs.camera===4)])
     report(.97,tr('Ready at Lago di Sera'))
     game.draw(this.state,0,null,true)
     this.samples=1;this.dirty=false
@@ -238,16 +244,16 @@ export class Strada {
     window.show()
   }
   save(){
-    if(!staging)try{
-      localStorage.setItem(saveKey,JSON.stringify({...this.prefs,v2Reset:true,pacing60:true}))
-    }catch{}
+    if(!staging)try{localStorage.setItem(saveKey,JSON.stringify(this.prefs))}catch{}
   }
   invalidate(){this.dirty=true}
-  clearInput(){this.pacer.reset();this.input.clear();this.state.request=0;this.step=0;this.last=0;this.resetStats()}
+  clearInput(){this.pacer.reset();this.input.clear();this.state.request=0;this.step=0;this.prevVisual=null;this.last=0;this.resetStats()}
   resetStats(){this.stats={start:0,count:0,steady:0,seconds:0,fast:0,lag:0}}
   restart(distance=0,mode=this.state.mode){
     this.state.difficulty=this.prefs.difficulty
     this.state.reset(distance,mode)
+    this.prevVisual=null
+    this.step=0
     this.journey.begin(this.state)
     this.trial.start(this.state)
     this.sectors.result=null
@@ -285,40 +291,39 @@ export class Strada {
     this.invalidate()
   }
   quality(){
-    const g=this.game,q=this.prefs.quality,ultra=!!this.prefs.ultraLite
+    const g=this.game,q=this.prefs.quality
     const rate=frameRates[this.prefs.frameLimit]||60
+    // Ask Android to run the panel at the chosen cadence. A 120 Hz panel
+    // otherwise wakes the page twice per presented frame at a 60 FPS cap.
     const panel=frameRates[this.prefs.frameLimit]
     if(panel!==this.panelRate&&globalThis.AndroidBridge?.setFrameRate){
       this.panelRate=panel
       try{globalThis.AndroidBridge.setFrameRate(panel)}catch{}
     }
-    if(!this.plan||q!==this.plan.profile||rate!==this.plan.rate||ultra!==this.plan.ultra){
-      const texTier=ultra?2:(g.handheld&&q<=2?1:0)
-      g.images?.select(q,texTier)
-      this.plan=resolutionPlan(profiles[q],g.canvas.clientWidth,g.canvas.clientHeight,devicePixelRatio,rate)
-      Object.assign(this.plan,{profile:q,rate,ultra})
-      this.autoScale=ultra?Math.min(this.plan.initial,.88):this.plan.initial
+    if(!this.plan||q!==this.plan.profile||rate!==this.plan.rate){
+      g.images?.select(q)
+      this.plan=resolutionPlan(profiles[q],g.canvas.clientWidth,g.canvas.clientHeight,devicePixelRatio,rate,!!g.handheld)
+      Object.assign(this.plan,{profile:q,rate})
+      this.autoScale=this.plan.initial
       this.cooldown=0
     }
-    const {view,scale,mirrorScale,driving}=pixelBudget(q,this.autoScale,this.still,this.prefs.dynamic)
-    if(g.view!==view||g.scale!==scale||g.mirrorScale!==mirrorScale||g.adaptive!==driving||!!g.ultraLite!==ultra){
+    const {view,scale,mirrorScale,driving}=pixelBudget(q,this.autoScale,this.still,this.prefs.dynamic,q===0&&this.prefs.dynamic?this.detail:0)
+    if(g.view!==view||g.scale!==scale||g.mirrorScale!==mirrorScale||g.adaptive!==driving){
       this.workTimer?.reset()
-      g.setFidelity(view,scale,mirrorScale,driving,ultra)
+      g.setFidelity(view,scale,mirrorScale,driving)
     }
   }
   applyPrefs(){
     const p=this.prefs,g=this.game,s=this.state
-    if(!isNode){
-      const want=p.lang?'en':'fa'
-      if(getLocale()!==want)setLocale(want)
-    }
+    setLocale(p.lang===1?'en':'fa')
     const light=s.pair&&this.duo.setup||p
-    const style=['journey','afternoon','sunset'][light.sky]
-    if(g.rig.style!==style||g.rig.weather!==light.weather)g.force=true
+    const style=['journey','afternoon','sunset','night','cycle'][light.sky]||'afternoon'
+    if(g.rig.style!==style||g.rig.weather!==light.weather||g.headlightMode!==p.headlights)g.force=true
     s.weather=g.rig.weather=light.weather
     climate(s,light.weather,s.d)
     g.rig.style=style
-    g.camIndex=p.camera;g.motion=p.motion&&!p.ultraLite
+    g.headlightMode=p.headlights??0
+    g.camIndex=p.camera;g.motion=p.motion&&!(p.quality===0&&p.dynamic&&this.detail)
     if(s.pair||!p.cinematic||this.reducedMotion.matches)s.incident=null
     g.cockpit.imperial=!!p.imperial
     g.cockpit.hands=p.hands
@@ -345,7 +350,7 @@ export class Strada {
     try{
       if(document.fullscreenElement)await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
-    }catch{this.hud.toast('Fullscreen is unavailable in this browser')}
+    }catch{this.hud.toast(tr('Fullscreen is unavailable in this browser'))}
     this.invalidate()
   }
   async photo(){
@@ -356,36 +361,42 @@ export class Strada {
     const label=button?.innerHTML
     const name=sections[Math.min(5,s.sector)].name
     const pixels=matchMedia('(pointer:coarse)').matches?2073600:3686400
-    this.saving=true;g.saving=true
+    this.saving=true
     if(button){button.disabled=true;button.textContent=tr('Exposing…')}
     try{
       g.resize(pixels)
       g.draw(s,s.time,{...orbit},true)
+      // One GPU submission per refresh keeps large captures responsive.
       for(let i=1;i<stillSamples(orbit,true);i++){
         await new Promise(resolve=>requestAnimationFrame(resolve))
         if(this.lost||this.menu.page!=='photo'||this.menu.orbit!==orbit||g.force)return
         g.refine(s,i)
       }
-      const filename='RS-Driver - '+name+' - '+Date.now()+'.png'
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+      if(!blob)throw new Error('Empty image')
+      const filename='RS Driver - '+name+' - '+Date.now()+'.png'
       if(globalThis.AndroidBridge?.savePhoto){
-        const dataUrl=canvas.toDataURL('image/png')
+        const dataUrl=await new Promise((resolve,reject)=>{
+          const reader=new FileReader()
+          reader.onload=()=>resolve(String(reader.result))
+          reader.onerror=()=>reject(reader.error)
+          reader.readAsDataURL(blob)
+        })
         if(!globalThis.AndroidBridge.savePhoto(dataUrl,filename))throw new Error('Save failed')
-        this.hud.toast(tr('Photo saved'))
-      }else{
-        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
-        if(!blob)throw new Error('Empty image')
-        const a=document.createElement('a')
-        a.href=URL.createObjectURL(blob)
-        a.download=filename
-        a.click()
-        setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+        this.hud.toast(tr('Photo saved to Pictures'),2.2)
+        return
       }
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(blob)
+      a.download=filename
+      a.click()
+      setTimeout(()=>URL.revokeObjectURL(a.href),3000)
     }catch(error){
       console.warn('Photo unavailable',error)
       this.hud.toast(tr('Could not save this photo'))
     }finally{
       if(button){button.disabled=false;button.innerHTML=label}
-      this.saving=false;g.saving=false
+      this.saving=false
       if(!this.lost)g.resize()
       this.invalidate()
     }
@@ -410,8 +421,8 @@ export class Strada {
     if(name==='recover')s.recover()
     if(name==='upshift'||name==='downshift')s.paddle(name==='upshift'?1:-1)
     if(name==='pilot'){
-      if(s.competing)this.hud.toast('Cruise is off during races')
-      else if(s.racing)this.hud.toast('Cruise is off during time trials')
+      if(s.competing)this.hud.toast(tr('Cruise is off during races'))
+      else if(s.racing)this.hud.toast(tr('Cruise is off during time trials'))
       else s.toggleCruise()
     }
     if(name==='camera'){
@@ -424,6 +435,12 @@ export class Strada {
       if(!p.music)p.music=.38
       this.audio.switchTrack((p.track+1)%tracks.length)
       this.applyPrefs()
+    }
+    if(name==='lights'){
+      p.headlights=((p.headlights??0)+1)%3
+      this.applyPrefs()
+      this.audio.cue('tap')
+      this.hud.toast(tr('Headlights')+'   /   '+tr(['Auto','On','Off'][p.headlights]),1.6)
     }
     if(name==='full')this.fullscreen()
     this.invalidate()
@@ -438,18 +455,20 @@ export class Strada {
       this.input.feedback.impact(data)
       g.crashes.impact(data)
       g.cockpit.impact?.(data)
-      if(data.penalty>0)hud.toast('Impact   +'+data.penalty+' s',1.45)
+      if(data.penalty>0)hud.toast(tr('Impact   +'+data.penalty+' s'),1.45)
     }
     if(type==='recover'){
+      this.prevVisual=null
+      this.step=0
       this.input.feedback.stop()
       g.crashes.reset(s)
       g.trails.reset()
       g.leaves.reset()
       g.cockpit.repair?.()
       g.force=true
-      hud.toast(data?.penalty?'Car repaired   +'+data.penalty+' s':'Car repaired',1.55)
+      hud.toast(tr(data?.penalty?'Car repaired   +'+data.penalty+' s':'Car repaired'),1.55)
     }
-    if(type==='shiftLimit')hud.toast('Too fast for that gear',1.18)
+    if(type==='shiftLimit')hud.toast(tr('Too fast for that gear'),1.18)
     if(type==='pilot')this.audio.cue(data?'confirm':'back')
     if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
     if(type==='finish'){
@@ -468,36 +487,55 @@ export class Strada {
     const target=frameRates[this.prefs.frameLimit]||60
     if(!f.start){f.start=now;return}
     f.count++
+    // Include every interval in displayed FPS. Use only normal frame
+    // intervals to decide whether fewer shaded pixels would actually help.
     if(dt>0&&dt<.157){
       f.steady++;f.seconds+=dt
-      if(dt*target>1.32)f.lag++
+      if(dt*target>1.16)f.lag++
       if(dt*target<1.08)f.fast++
     }
     const elapsed=now-f.start
-    if(elapsed<1160)return
+    if(elapsed<640||elapsed<1160&&f.lag<3)return
     this.fps=1000*f.count/elapsed
     if(this.prefs.dynamic&&now>this.cooldown&&f.seconds>.59){
-      const next=nextScale(this.autoScale,this.plan,f,target,this.workTimer.cost())
+      let next=nextScale(this.autoScale,this.plan,f,target,this.workTimer.cost())
+      const prevDetail=this.detail
+      this.stepDetail(now,next,target)
+      const android=!!globalThis.AndroidBridge
+      // Every resolution change reallocates the offscreen targets, which is a
+      // visible hitch on phone GPUs. Use coarse steps and change less often.
+      if(android&&next!==this.autoScale){
+        const q=clamp(Math.round(next*10)/10,this.plan.floor,this.plan.maxScale)
+        next=Math.abs(q-this.autoScale)<.075?this.autoScale:q
+      }
       if(next!==this.autoScale){
-        this.slowStreak=0
-        this.cooldown=now+(next>this.autoScale?3390:900)
+        this.cooldown=now+(next>this.autoScale?(android?9000:4500):(android?1800:600))
         this.autoScale=next
-        this.quality()
-      }else if(globalThis.AndroidBridge&&this.prefs.quality===0&&!this.prefs.ultraLite&&this.fps<target*.58){
-        // Sustained severe lag at the Auto resolution floor -> drop into Ultra-Light direct-pass mode.
-        if(++this.slowStreak>=2){
-          this.slowStreak=0
-          this.prefs.ultraLite=true
-          this.prefs.lowAudio=true
-          this.cooldown=now+2500
-          this.quality()
-          this.save()
-        }
-      }else{
-        this.slowStreak=0
+        if(this.detail===prevDetail)this.quality()
       }
     }
     this.resetStats()
+  }
+  // Android only: when Auto already shades at its resolution floor and the
+  // drive still misses the frame budget, lighten the world itself one step.
+  // Remember the step per device so the next launch starts where it settled.
+  stepDetail(now,next,target){
+    if(!globalThis.AndroidBridge||this.prefs.quality!==0||!this.prefs.dynamic||this.still)return
+    const floor=this.plan&&next<=this.plan.floor+.001
+    if(floor&&this.fps<target*.86){
+      this.slow=(this.slow||0)+1;this.quick=0
+      if(this.slow>=3&&this.detail<2)this.setDetail(this.detail+1,now)
+    }else if(!floor&&this.fps>target*.97&&next>=this.plan.maxScale-.001){
+      this.quick=(this.quick||0)+1;this.slow=0
+      if(this.quick>=25&&this.detail>0)this.setDetail(this.detail-1,now)
+    }else{this.slow=0;this.quick=0}
+  }
+  setDetail(step,now){
+    this.detail=step;this.slow=0;this.quick=0
+    this.cooldown=now+2500
+    try{localStorage.setItem('rs-detail',String(step))}catch{}
+    this.game.motion=this.prefs.motion&&!step
+    this.quality()
   }
   frame(now){
     requestAnimationFrame(this.frame)
@@ -524,6 +562,7 @@ export class Strada {
         const budget=TICK/impactRate(s)
         if(this.step<budget)break
         this.step-=budget
+        this.snapVisual(s)
         s.tick(input)
         this.input.feedback.sample(s,TICK)
         if(s.racing)this.trial.tick(s)
@@ -540,27 +579,31 @@ export class Strada {
       this.audio.update(s)
       if(!this.hud.root.hidden){
         if(s.pair&&now>=this.hud.nextMap)this.hud.peer(this.duo.status())
-        this.hud.update(s,now,this.fps)
+        const interval=g.handheld?(s.racing||s.competing?24:36):0
+        if(!interval||now>=this.nextHud){
+          this.nextHud=now+interval
+          this.hud.update(s,now,this.fps,g.u?.lampsOn?.value>.1)
+        }
       }
     }else{
       if(!this.menu.page&&this.dirty){
         this.audio.update(s)
-        if(!this.hud.root.hidden)this.hud.update(s,now,0)
+        if(!this.hud.root.hidden)this.hud.update(s,now,0,g.u?.lampsOn?.value>.1)
       }
       this.hud.expire(now)
       if(!this.dirty){
-        const cap=g.renderConfig?.refineCap
-        const maxSamples=cap!==undefined&&cap!==null&&g.handheld?Math.min(cap,stillSamples(this.menu.page==='photo'?this.menu.orbit:null)):stillSamples(this.menu.page==='photo'?this.menu.orbit:null)
-        if(g.optics?.mode==='full'&&this.samples<maxSamples)g.refine(s,this.samples++)
+        if(this.samples<stillSamples(this.menu.page==='photo'?this.menu.orbit:null))g.refine(s,this.samples++)
         return
       }
     }
     this.lastDraw=now
     this.dirty=false
     this.samples=1
+    const view=still?s:this.visualState(s,clamp(this.step/(TICK/impactRate(s)),0,1))
     const measure=!still&&this.prefs.dynamic&&this.workTimer.begin()
-    try{g.draw(s,s.time,this.menu.page?this.menu.orbit:null,still)}
+    try{g.draw(view,view.time,this.menu.page?this.menu.orbit:null,still)}
     finally{if(measure)this.workTimer.end()}
+    if(!this.hud.root.hidden)this.hud.setLights?.(g.u?.lampsOn?.value>.1)
   }
 }
 

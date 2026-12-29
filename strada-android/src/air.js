@@ -7,7 +7,7 @@ export const airPass=/*glsl*/`
   uniform sampler2D previousAir;
   uniform vec3 lightView;
   uniform vec2 airPixel,viewExtent,viewShift;
-  uniform float clipNear,clipFar,weatherRain,framePhase;
+  uniform float clipNear,clipFar,framePhase;
   float meters(float z){
     return clipNear/(1.-z+z*clipNear/clipFar);
   }
@@ -75,7 +75,7 @@ export const airPass=/*glsl*/`
   float shafts(vec3 viewRay,float farMeter,float seed){
     float len=min(74.,farMeter);
     float facing=dot(viewRay,lightView);
-    if(len<2.||inside>.92||weatherRain>.945||facing<-.67)return 0.;
+    if(nightfall>.95||len<2.||inside>.92||weatherRain>.945||facing<-.67)return 0.;
     vec3 ray=viewRay*(.5*len);
     // The scattering integral must follow the same two light maps as
     // the road. Changing the light projection instantly left a flash in
@@ -115,8 +115,8 @@ export const airPass=/*glsl*/`
     vec3 positionVS=vec3((uv0*2.-1.+viewShift)*viewExtent,-1.)*linear;
     float seed=fract(noise(gl_FragCoord.xy)+framePhase*.68513);
     float ao=0.;
-    if(linear<67.&&airQuality>.63)ao=cavity(positionVS,seed);
-    float fog=airQuality<.55?0.:shafts(normalize(positionVS),length(positionVS),seed);
+    if(linear<67.&&airQuality>.57)ao=cavity(positionVS,seed);
+    float fog=shafts(normalize(positionVS),length(positionVS),seed);
     float depth=encodeDepth(z);
     vec2 now=vec2(ao,fog);
     if(carry>0.){
@@ -138,7 +138,6 @@ export const airPass=/*glsl*/`
 export const applyAir=/*glsl*/`
   uniform sampler2D localAir;
   uniform vec2 airPixel;
-  uniform float weatherRain;
   vec3 airTap(vec2 uv,float z){
     vec3 m=texture2D(localAir,uv).rgb;
     float delta=abs(m.z-z)/(.011+.049*z);
@@ -146,7 +145,6 @@ export const applyAir=/*glsl*/`
     return vec3(m.xy,1.)*weight;
   }
   vec2 nearby(vec2 uv,float depth){
-    if(airQuality<.55)return vec2(0.);
     vec2 tap=airPixel*.698;
     vec3 samples=airTap(uv,depth)*1.324;
     if(airQuality<.69){
