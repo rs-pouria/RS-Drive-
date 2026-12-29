@@ -8,7 +8,7 @@ on:
       - master
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-apk:
@@ -49,14 +49,11 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk release/RS-Driver-Android-v1.5-debug.apk
           (cd release && sha256sum RS-Driver-Android-v1.5-debug.apk > RS-Driver-Android-v1.5-debug.apk.sha256)
 
-      - name: Upload APK to GitHub Releases
-        uses: softprops/action-gh-release@v2
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: dev-build-${{ github.run_number }}
-          name: RS Driver Android APK (Build ${{ github.run_number }})
-          body_path: RELEASE.md
-          draft: false
-          prerelease: true
-          files: |
+          name: RS-Driver-debug-apk
+          retention-days: 14
+          path: |
             release/RS-Driver-Android-v1.5-debug.apk
             release/RS-Driver-Android-v1.5-debug.apk.sha256
