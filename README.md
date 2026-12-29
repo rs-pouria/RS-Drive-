@@ -6,7 +6,7 @@
 
 **بازی رانندگی سه‌بعدی آفلاین در جاده‌ی کوهستانی پَسّو سرا برای اندروید**
 
-[![دانلود مستقیم APK](https://img.shields.io/badge/%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_%D9%85%D8%B3%D8%AA%D9%82%DB%8C%D9%85_APK_(v2.1)-ffb512?style=for-the-badge&logo=android&logoColor=111419)](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.1.0/RS-Driver-Android-v2.1-release.apk)
+[![دانلود مستقیم APK](https://img.shields.io/badge/%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_%D9%85%D8%B3%D8%AA%D9%82%DB%8C%D9%85_APK_(v2.2)-ffb512?style=for-the-badge&logo=android&logoColor=111419)](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.2.0/RS-Driver-Android-v2.2-release.apk)
 &nbsp;
 [![آخرین انتشار](https://img.shields.io/github/v/release/rs-pouria/RS-Drive-?label=%D9%86%D8%B3%D8%AE%D9%87&style=for-the-badge&color=1f2937)](https://github.com/rs-pouria/RS-Drive-/releases/latest)
 &nbsp;
@@ -22,9 +22,9 @@
 
 | ویژگی | مقدار |
 |---|---|
-| **آخرین نسخه** | [`v2.1`](https://github.com/rs-pouria/RS-Drive-/releases/tag/v2.1.0) (`versionCode: 9`) |
-| **لینک دانلود مستقیم** | **[`RS-Driver-Android-v2.1-release.apk`](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.1.0/RS-Driver-Android-v2.1-release.apk)** |
-| **حجم فایل** | حدود `90 MB` (بدون نیاز به دیتای اضافه) |
+| **آخرین نسخه** | [`v2.2`](https://github.com/rs-pouria/RS-Drive-/releases/tag/v2.2.0) (`versionCode: 10`) |
+| **لینک دانلود مستقیم** | **[`RS-Driver-Android-v2.2-release.apk`](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.2.0/RS-Driver-Android-v2.2-release.apk)** |
+| **حجم فایل** | حدود `86 MiB` (`89.6 MB` — بدون نیاز به دیتای اضافه) |
 | **سیستم‌عامل** | اندروید `7.0` به بالا (`minSdk 24`) |
 | **زبان رابط کاربری** | فارسی و انگلیسی (قابل تغییر در تنظیمات) |
 | **وضعیت اتصال** | کاملاً آفلاین و بدون تبلیغ |
@@ -32,7 +32,7 @@
 
 ### نصب در ۳ مرحله
 
-1. فایل **`RS-Driver-Android-v2.1-release.apk`** را از لینک بالا یا بخش [Releases](https://github.com/rs-pouria/RS-Drive-/releases/latest) دانلود کنید.
+1. فایل **`RS-Driver-Android-v2.2-release.apk`** را از لینک بالا یا بخش [Releases](https://github.com/rs-pouria/RS-Drive-/releases/latest) دانلود کنید.
 2. فایل دانلودشده را باز کنید؛ در صورت درخواست اندروید، اجازه‌ی **نصب برنامه‌های ناشناس** را فعال کنید.
 3. دکمه‌ی **نصب** را بزنید. *(به‌روزرسانی مستقیم روی نسخه‌ی قبل با حفظ رکوردها و تنظیمات)*
 
@@ -88,7 +88,7 @@
 
 **RS Driver** is a standalone offline 3D mountain driving game for Android based on [Strada · Passo Sera](https://github.com/Leonxlnx/Strada). It preserves the full cinematic rendering pipeline (TAA, bloom, volumetric light, wet-road and cube-map reflections), adds a full **Night & Day/Night cycle** with **headlights**, independent Engine/Music/SFX sliders, deferred chunk & grove streaming, three customizable Verona sports cars, cockpit view, Road Race, Time Trial, Photo Mode (`Pictures/RS Driver`), and Persian/English UI.
 
-- **Latest Release:** [`RS-Driver-Android-v2.1-release.apk`](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.1.0/RS-Driver-Android-v2.1-release.apk) (Android `7.0+`, `com.rsdrive.app`)
+- **Latest Release:** [`RS-Driver-Android-v2.2-release.apk`](https://github.com/rs-pouria/RS-Drive-/releases/download/v2.2.0/RS-Driver-Android-v2.2-release.apk) (Android `7.0+`, `com.rsdrive.app`)
 
 </details>
 

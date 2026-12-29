@@ -16,8 +16,8 @@ android {
     applicationId = "com.rsdrive.app"
     minSdk = 24
     targetSdk = 36
-    versionCode = 9
-    versionName = "2.1"
+    versionCode = 10
+    versionName = "2.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -64,7 +64,7 @@ android {
     buildConfig = true
   }
   androidResources {
-    noCompress += listOf("mp3")
+    noCompress += listOf("mp3", "png", "webp", "woff2")
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   dependenciesInfo {

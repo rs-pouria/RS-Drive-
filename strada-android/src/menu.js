@@ -114,7 +114,7 @@ export class Menu {
     this.root.addEventListener('pointerdown',e=>{
       if(!canDrag()||e.target.closest('button,.panel,.hints'))return
       if(!this.gesture.start(e.pointerId,e.clientX,e.clientY))return
-      this.root.setPointerCapture(e.pointerId)
+      try{this.root.setPointerCapture(e.pointerId)}catch{}
       this.root.classList.add('dragging')
     })
     this.root.addEventListener('pointermove',e=>{

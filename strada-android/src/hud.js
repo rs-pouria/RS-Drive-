@@ -84,61 +84,84 @@ export class HUD{
     this.mapFrame=hud.querySelector('.navigator')
     this.lastRpmStep=-1
     this.lastProgress=''
+    this.el={
+      place:$('place'),next:$('next'),remain:$('remain'),progress:$('progress'),
+      timer:$('timer'),standing:$('standing'),discipline:$('discipline'),
+      chrono:$('chrono'),rank:$('rank'),field:$('field'),rival:$('rival'),penalty:$('penalty'),
+      fps:$('fps'),lights:$('lights'),sound:$('sound'),units:$('units'),paddles:$('paddles'),
+      needle:$('needle'),rpmPath:$('rpmPath'),speed:$('speed'),speedFace:$('speedFace'),
+      gear:$('gear'),driveMode:$('driveMode'),tcs:$('tcs'),abs:$('abs'),
+      now:$('now'),partner:$('partner'),duoCount:$('duoCount'),signal:$('signal'),
+      instruments:hud.querySelector('.instruments')
+    }
+    this.lastLightsKey=''
+    this.lastGear=''
+    this.lastGearManual=null
+    this.lastGearShift=null
+    this.lastDriveMode=''
+    this.lastTcs=null
+    this.lastAbs=null
+    this.lastRpmStroke=''
     hud.querySelectorAll('button[data-do]').forEach(b=>b.onclick=()=>{onAction(b.dataset.do);b.blur()})
   }
   updatePrefs(p){
-    $('sound').innerHTML=icon(p.muted?'muted':'volume',20)
-    $('sound').setAttribute('aria-pressed',String(!p.muted))
-    $('units').textContent=p.imperial?'mph':'km/h'
-    $('fps').hidden=!p.fps
-    $('paddles').hidden=!p.gearbox
+    this.el.sound.innerHTML=icon(p.muted?'muted':'volume',20)
+    this.el.sound.setAttribute('aria-pressed',String(!p.muted))
+    this.el.units.textContent=p.imperial?'mph':'km/h'
+    this.el.fps.hidden=!p.fps
+    this.el.paddles.hidden=!p.gearbox
     setTouch(this.root,p)
     this.imperial=p.imperial
     this.headlightMode=p.headlights??0
     this.compact=p.layout===1
     this.root.classList.toggle('compact',this.compact)
-    this.root.querySelector('.instruments').hidden=p.camera===4
+    this.el.instruments.hidden=p.camera===4
     this.dialVisible=p.camera!==4
     this.current=-1;this.announce='';this.nextMap=0;this.lastRpmStep=-1;this.lastProgress=''
+    this.lastLightsKey=''
     const standingLabel=this.root.querySelector('#standing span')
     if(standingLabel)text(standingLabel,tr('Position'))
     const backBtn=this.root.querySelector('[data-hold="back"]')
     if(backBtn)attribute(backBtn,'aria-label',tr('Hold for rear view'))
     const camBtn=this.root.querySelector('[data-do="camera"]')
     if(camBtn)attribute(camBtn,'aria-label',tr('Change camera'))
-    const lightsBtn=$('lights')
+    const lightsBtn=this.el.lights
     if(lightsBtn){
       attribute(lightsBtn,'aria-label',tr('Headlights'))
       attribute(lightsBtn,'title',tr('Headlights')+' · L')
       this.setLights(this.headlightMode===1||(this.headlightMode===0&&this.lightsLit))
     }
-    attribute($('sound'),'aria-label',tr('Toggle audio'))
-    attribute($('sound'),'title',tr('Toggle audio')+' · M')
+    attribute(this.el.sound,'aria-label',tr('Toggle audio'))
+    attribute(this.el.sound,'title',tr('Toggle audio')+' · M')
     const pauseBtn=this.root.querySelector('[data-do="pause"]')
     if(pauseBtn){attribute(pauseBtn,'aria-label',tr('Pause'));attribute(pauseBtn,'title',tr('Pause')+' · Escape')}
     attribute($('map'),'aria-label',tr('Route ahead'))
   }
   setLights(lit){
-    this.lightsLit=!!lit
-    const el=$('lights')
+    const next=!!lit,manualOff=this.headlightMode===2
+    const key=(next?'1':'0')+(manualOff?'1':'0')
+    if(key===this.lastLightsKey)return
+    this.lastLightsKey=key
+    this.lightsLit=next
+    const el=this.el.lights
     if(!el)return
-    el.classList.toggle('lit',!!lit)
-    el.classList.toggle('manualOff',this.headlightMode===2)
-    el.setAttribute('aria-pressed',String(!!lit))
+    el.classList.toggle('lit',next)
+    el.classList.toggle('manualOff',manualOff)
+    el.setAttribute('aria-pressed',String(next))
   }
   peer(value){
-    const partner=$('partner')
+    const partner=this.el.partner
     text(partner,value)
     partner.hidden=!value
-    if(!value)$('duoCount').hidden=true
+    if(!value)this.el.duoCount.hidden=true
   }
   toast(value,seconds=2){
-    text($('now'),value)
-    $('now').classList.add('in')
+    text(this.el.now,value)
+    this.el.now.classList.add('in')
     this.showTime=performance.now()+seconds*1000
   }
   expire(now){
-    if(this.showTime&&now>this.showTime){$('now').classList.remove('in');this.showTime=0}
+    if(this.showTime&&now>this.showTime){this.el.now.classList.remove('in');this.showTime=0}
   }
   update(s,now,fps,lightsOn){
     if(lightsOn!==undefined)this.setLights(lightsOn)
@@ -146,13 +169,14 @@ export class HUD{
     const dest=Math.min(LENGTH,(section+1)*STAGE)
     const v=s.kmh*(this.imperial?.621371:1)
     const racing=s.competing&&s.race
+    const el=this.el
     if(this.current!==section||this.mode!==s.mode){
       this.current=section;this.mode=s.mode
-      text($('place'),tr(sections[section].name))
-      text($('next'),tr(sections[section+1]?.name||finishName))
-      $('timer').hidden=!(s.racing||racing)
-      $('standing').hidden=!racing
-      text($('discipline'),tr(racing?'Road race':'Time trial'))
+      text(el.place,tr(sections[section].name))
+      text(el.next,tr(sections[section+1]?.name||finishName))
+      el.timer.hidden=!(s.racing||racing)
+      el.standing.hidden=!racing
+      text(el.discipline,tr(racing?'Road race':'Time trial'))
       this.root.classList.toggle('inEvent',!!(racing||s.racing))
       this.nextMap=0
     }
@@ -166,31 +190,34 @@ export class HUD{
       if(this.mapFrame.hidden!==onDash)this.mapFrame.hidden=onDash
       if(!this.compact&&!onDash)this.drawMap(s,dest)
       this.nextMap=now+(globalThis.AndroidBridge||this.isTouch.matches?84:48)
-      text($('remain'),lengthLabel(dest-s.d,this.imperial))
+      text(el.remain,lengthLabel(dest-s.d,this.imperial))
       const prog=clamp((s.d-section*STAGE)/STAGE,.01,1).toFixed(3)
-      if(prog!==this.lastProgress){this.lastProgress=prog;$('progress').style.transform='scaleX('+prog+')'}
-      if(!$('fps').hidden)text($('fps'),fps>0?Math.round(fps)+' FPS':'— FPS')
+      if(prog!==this.lastProgress){this.lastProgress=prog;el.progress.style.transform='scaleX('+prog+')'}
+      if(!el.fps.hidden)text(el.fps,fps>0?Math.round(fps)+' FPS':'— FPS')
     }
     if(racing){
-      text($('chrono'),timeStr(s.timing))
+      text(el.chrono,timeStr(s.timing))
       const first=racing.place===1,gap=first?racing.behind:racing.ahead
-      text($('rank'),String(racing.place))
-      text($('field'),'/ '+racing.total)
-      $('rival').classList.toggle('ahead',first)
-      text($('rival'),s.started&&gap!=null?(tr(first?'Lead  ':'Next  '))+lengthLabel(gap,this.imperial):'')
-      text($('penalty'),'')
+      text(el.rank,String(racing.place))
+      text(el.field,'/ '+racing.total)
+      el.rival.classList.toggle('ahead',first)
+      text(el.rival,s.started&&gap!=null?(tr(first?'Lead  ':'Next  '))+lengthLabel(gap,this.imperial):'')
+      text(el.penalty,'')
     }else if(s.racing){
-      text($('chrono'),timeStr(s.timing))
+      text(el.chrono,timeStr(s.timing))
       const target=s.rival,delta=target?.delta??0
       const lead=delta<-.0049
-      $('rival').classList.toggle('ahead',lead)
-      text($('rival'),target?tr(target.label)+'   '+(s.started?(lead?'−':'+')+Math.abs(delta).toFixed(2):timeStr(target.target)):'')
-      text($('penalty'),s.penalty?'+'+s.penalty+' s':'')
+      el.rival.classList.toggle('ahead',lead)
+      text(el.rival,target?tr(target.label)+'   '+(s.started?(lead?'−':'+')+Math.abs(delta).toFixed(2):timeStr(target.target)):'')
+      text(el.penalty,s.penalty?'+'+s.penalty+' s':'')
     }
     if(this.redline!==s.maxRPM){
       this.redline=s.maxRPM
       this.lastRpmStep=-1
+      this.lastRpmStroke=''
       this.root.querySelector('.rpm').outerHTML=dial(s.maxRPM)
+      el.needle=$('needle')
+      el.rpmPath=$('rpmPath')
     }
     if(this.dialVisible){
       const rpm=clamp(s.rpm/(1000*Math.ceil(s.maxRPM/1000)),0,1)
@@ -198,24 +225,29 @@ export class HUD{
         const rpmStep=Math.round(rpm*240)
         if(rpmStep!==this.lastRpmStep){
           this.lastRpmStep=rpmStep
-          attribute($('needle'),'transform','rotate('+(startAngle+sweep*rpm).toFixed(1)+' 132 132)')
-          attribute($('rpmPath'),'stroke-dasharray',(rpm*100).toFixed(3)+' 100')
-          attribute($('rpmPath'),'stroke',s.rpm>.89*s.maxRPM?'#ff634a':'#fff')
+          attribute(el.needle,'transform','rotate('+(startAngle+sweep*rpm).toFixed(1)+' 132 132)')
+          attribute(el.rpmPath,'stroke-dasharray',(rpm*100).toFixed(3)+' 100')
+          const stroke=s.rpm>.89*s.maxRPM?'#ff634a':'#fff'
+          if(stroke!==this.lastRpmStroke){this.lastRpmStroke=stroke;attribute(el.rpmPath,'stroke',stroke)}
         }
       }
       const n=Math.round(v)
       if(n!==this.lastSpeed){
         this.lastSpeed=n
-        text($('speed'),String(n))
-        $('speedFace').innerHTML=outlinedSpeed(n)
+        text(el.speed,String(n))
+        el.speedFace.innerHTML=outlinedSpeed(n)
       }
       const manual=s.manual&&!s.autopilot&&s.gear>0
-      text($('gear'),s.gear<0?'R':manual?'M'+s.gear:String(s.gear))
-      $('gear').classList.toggle('sequential',manual)
-      $('gear').classList.toggle('shiftReady',manual&&s.rpm>s.maxRPM*.92)
-      text($('driveMode'),s.autopilot?tr('Cruise'):tr(s.assist==='sport'?'Sport':'Tour'))
-      $('tcs').classList.toggle('active',s.tcs>.14)
-      $('abs').classList.toggle('active',s.abs>.14)
+      const gearText=s.gear<0?'R':manual?'M'+s.gear:String(s.gear)
+      if(gearText!==this.lastGear){this.lastGear=gearText;text(el.gear,gearText)}
+      if(manual!==this.lastGearManual){this.lastGearManual=manual;el.gear.classList.toggle('sequential',manual)}
+      const shiftReady=manual&&s.rpm>s.maxRPM*.92
+      if(shiftReady!==this.lastGearShift){this.lastGearShift=shiftReady;el.gear.classList.toggle('shiftReady',shiftReady)}
+      const modeText=s.autopilot?tr('Cruise'):tr(s.assist==='sport'?'Sport':'Tour')
+      if(modeText!==this.lastDriveMode){this.lastDriveMode=modeText;text(el.driveMode,modeText)}
+      const tcsOn=s.tcs>.14,absOn=s.abs>.14
+      if(tcsOn!==this.lastTcs){this.lastTcs=tcsOn;el.tcs.classList.toggle('active',tcsOn)}
+      if(absOn!==this.lastAbs){this.lastAbs=absOn;el.abs.classList.toggle('active',absOn)}
     }
     const fade=Math.max(s.ride?.frontFade??0,s.ride?.rearFade??0)
     this.hot=fade>(this.hot?.054:.124)

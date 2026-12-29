@@ -131,8 +131,9 @@ export async function warmDevice(g,progress,interior=false){
     }
   }
   const upload=async()=>{
+    let batch=0
     for(const texture of textures){
-      await tick()
+      if(batch++%4===0)await tick()
       if(r.getContext().isContextLost())throw Error('WebGL context unavailable')
       r.initTexture(texture)
       trace?.('uploaded',texture.name||texture.id)

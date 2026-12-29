@@ -372,7 +372,7 @@ export class Renderer {
   updateCar(s,shutter=false){
     const {d,l,vel}=s
     const a=heading(d)+(s.yaw||0)
-    this.car.position.copy(roadPoint(d,l,-.00117*l*l+.009))
+    roadPoint(d,l,-.00117*l*l+.009,this.car.position)
     this.car.rotation.set(Math.atan(grade(d)),-a,Math.atan(bank(d)),'YXZ')
     const brake=s.brakeLight??s.brake??0
     const autoLights=Math.max(this.u.under.value,s.lamps||0,this.u.dusk.value*.62,this.u.nightfall.value,this.u.rainCloud.value*.895)

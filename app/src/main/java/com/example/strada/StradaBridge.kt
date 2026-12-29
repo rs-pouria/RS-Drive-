@@ -34,13 +34,21 @@ class StradaBridge(
         val resolver = context.contentResolver
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
           ?: return false
-        resolver.openOutputStream(uri)?.use { out ->
-          out.write(bytes)
-        } ?: return false
-        values.clear()
-        values.put(MediaStore.Images.Media.IS_PENDING, 0)
-        resolver.update(uri, values, null, null)
-        true
+        try {
+          resolver.openOutputStream(uri)?.use { out ->
+            out.write(bytes)
+          } ?: run {
+            resolver.delete(uri, null, null)
+            return false
+          }
+          values.clear()
+          values.put(MediaStore.Images.Media.IS_PENDING, 0)
+          resolver.update(uri, values, null, null)
+          true
+        } catch (e: Exception) {
+          try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+          throw e
+        }
       } else {
         val dir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: return false
         if (!dir.exists()) dir.mkdirs()

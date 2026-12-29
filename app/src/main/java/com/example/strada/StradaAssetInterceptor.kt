@@ -107,7 +107,7 @@ class StradaAssetInterceptor(private val assets: AssetManager) {
 
     return try {
       val stream = assets.open(assetPath)
-      val cacheControl = if (normalized == "index.html") "no-cache" else "public, max-age=31536000, immutable"
+      val cacheControl = if (normalized.startsWith("assets/")) "public, max-age=31536000, immutable" else "no-cache"
       val responseHeaders = corsHeaders().apply {
         put("Accept-Ranges", "bytes")
         put("Cache-Control", cacheControl)

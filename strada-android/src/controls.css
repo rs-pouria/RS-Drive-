@@ -82,6 +82,7 @@
   #hud #remain{font-size:.86em}
   #hud #fps{font-size:12px;top:42px}
   #hud .instruments #gear{font-size:max(12px,.107em)}
+  #hud #speedFace{filter:none}
   #hud .assists{font-size:max(.053em,10px)}
   #hud #signal{font-size:max(13px,.8em);max-width:85vw;white-space:normal;line-height:1.22}
   #hud .touchDrive, #hud .touchSteer{touch-action:none}

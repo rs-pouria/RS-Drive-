@@ -1,18 +1,20 @@
+import {Vector3} from 'three'
 import {clamp,roadPoint,heading,LENGTH,STAGE,CHUNK} from './route.js'
 
 const TAU=Math.PI*2
 const gold='#ffc353'
 const rgb=(r,g,b,a)=>'rgba('+[r,g,b,a].join(',')+')'
+const _pos=new Vector3(),_pt=new Vector3()
 
 // Cache the full route ribbon in world coordinates. Only the leading
 // segment, waypoint and traffic dots move relative to it on each update.
 function routeRibbon(lo,hi){
   const path=new Path2D()
   for(let t=lo;t<hi;t+=5){
-    const p=roadPoint(t)
+    const p=roadPoint(t,0,0,_pt)
     path.lineTo(p.x,p.z)
   }
-  const end=roadPoint(hi)
+  const end=roadPoint(hi,0,0,_pt)
   path.lineTo(end.x,end.z)
   return path
 }
@@ -35,7 +37,7 @@ export function compass(canvas,chart){
   bezel.addColorStop(0,'#fffdf4cb');bezel.addColorStop(.43,'#fffefa5d');bezel.addColorStop(1,'#e1e9ed48')
   let index,track
   return (s,k)=>{
-    const d=s.d,pos=roadPoint(d,s.l),a=heading(d)+s.camYaw*.42
+    const d=s.d,pos=roadPoint(d,s.l,0,_pos),a=heading(d)+s.camYaw*.42
     const scale=.374-.093*clamp(Math.abs(s.vel)/66,0,1)
     const rc=Math.cos(a),rs=Math.sin(a)
     const tile=Math.floor(d/CHUNK)
@@ -44,7 +46,7 @@ export function compass(canvas,chart){
       track=routeRibbon(tile*CHUNK-478,Math.min(LENGTH,(tile+1)*CHUNK+772))
     }
     const projection=(at,l=0)=>{
-      const p=roadPoint(at,l)
+      const p=roadPoint(at,l,0,_pt)
       const x=p.x-pos.x,z=p.z-pos.z
       return [(x*rc+z*rs)*scale,(z*rc-x*rs)*scale]
     }

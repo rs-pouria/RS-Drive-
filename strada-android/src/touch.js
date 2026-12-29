@@ -66,8 +66,10 @@ export class TouchDeck{
       const {width,left}=c.bounds
       const x=(e.clientX-left)*2/Math.max(1,width)-1
       c.level=steeringAt(x,this.prefs.reach)
-      c.node.style.setProperty('--shift',Math.round(clamp(x,-.71,.71)*width*.5)+'px')
-      c.node.style.setProperty('--twist',(c.level*85).toFixed(1)+'deg')
+      const shift=Math.round(clamp(x,-.71,.71)*width*.5)+'px'
+      const twist=(c.level*85).toFixed(1)+'deg'
+      if(c.shift!==shift){c.shift=shift;c.node.style.setProperty('--shift',shift)}
+      if(c.twist!==twist){c.twist=twist;c.node.style.setProperty('--twist',twist)}
       return
     }
     if(!c.lane)return
@@ -77,6 +79,7 @@ export class TouchDeck{
       c.node=button
       c.type=button.dataset.hold
       c.y0=e.clientY
+      c.travel=''
       this.lift(old)
       press(button,true)
       break
@@ -84,7 +87,8 @@ export class TouchDeck{
     if(pedalGroup.includes(c.type)){
       // Tap for full power. Pull the pedal toward you to feather the input.
       c.level=clamp(1-Math.max(0,e.clientY-c.y0-7)/56,.08,1)
-      c.node.style.setProperty('--travel',c.level.toFixed(2))
+      const travel=c.level.toFixed(2)
+      if(c.travel!==travel){c.travel=travel;c.node.style.setProperty('--travel',travel)}
     }
   }
   lift(node){

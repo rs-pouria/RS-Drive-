@@ -178,6 +178,7 @@ uniform sampler2D luce,tramonto,aretes,lagoMap;
 uniform mat4 lagoVP;
 uniform float seaGate;
 const float itau=.15915494309;
+const vec3 moonDir=vec3(0.42209,0.36179,-0.83413);
 vec3 air(vec3 d,float u){
   // Both lookup tables describe the same 3D cloud. Their channels contain
   // integrated opacity, skylight and visibility, then transmission towards
@@ -207,10 +208,9 @@ vec3 air(vec3 d,float u){
   color=mix(color,mix(vec3(.967,.973,.983),vec3(.956,.555,.437),dusk),high*(.378+.53*broad));
   float moonGlow=0.;
   if(nightfall>.001){
-    vec3 moonDir=normalize(vec3(.42,.36,-.83));
     moonGlow=sat(dot(d,moonDir));
     vec3 nightSky=mix(vec3(.026,.042,.092),vec3(.005,.009,.024),1.-exp(-height*3.8));
-    nightSky+=vec3(.048,.074,.138)*pow(moonGlow,6.)*(1.-rainCloud);
+    if(moonGlow>.25&&rainCloud<.99)nightSky+=vec3(.048,.074,.138)*pow(moonGlow,6.)*(1.-rainCloud);
     color=mix(color,nightSky,nightfall);
   }
   // Front layers filter the light from behind them. Keep the lower
@@ -232,10 +232,12 @@ vec3 air(vec3 d,float u){
   color=mix(color,storm,rainCloud);
   vec3 excess=max(color-.764,vec3(0.));
   color=min(color,vec3(.764))+.21*excess/(.208+.895*excess);
-  float disc=smoothstep(.999932,.999961,s);
-  float corona=.22*pow(s,467.)+.243*pow(s,1968.);
-  color+=mix(vec3(1.,.942,.844),vec3(1.,.807,.461),dusk)*
-    (corona+disc*.652)*(1.-rainCloud)*(.801+.199*(1.-volume.r))*(1.-nightfall);
+  if(s>.97&&rainCloud<.99&&nightfall<.99){
+    float disc=smoothstep(.999932,.999961,s);
+    float corona=.22*pow(s,467.)+.243*pow(s,1968.);
+    color+=mix(vec3(1.,.942,.844),vec3(1.,.807,.461),dusk)*
+      (corona+disc*.652)*(1.-rainCloud)*(.801+.199*(1.-volume.r))*(1.-nightfall);
+  }
   if(nightfall>.04&&d.y>.004){
     vec2 starUV=vec2(u,asin(clamp(d.y,0.,1.))*.6366198);
     vec2 sg=starUV*vec2(260.,110.);
@@ -250,10 +252,12 @@ vec3 air(vec3 d,float u){
       vec3 starHue=mix(vec3(.78,.86,1.),vec3(1.,.91,.76),fract(rnd*31.7));
       color+=starHue*star*(1.35*nightfall*clearSky);
     }
-    float moonDisc=smoothstep(.99982,.99991,moonGlow);
-    float moonHalo=.11*pow(moonGlow,240.)+.05*pow(moonGlow,48.);
-    float clearM=(1.-rainCloud)*(.35+.65*(1.-volume.r))*nightfall;
-    color+=vec3(.76,.85,1.)*(moonHalo+moonDisc*.95)*clearM;
+    if(moonGlow>.85){
+      float moonDisc=smoothstep(.99982,.99991,moonGlow);
+      float moonHalo=.11*pow(moonGlow,240.)+.05*pow(moonGlow,48.);
+      float clearM=(1.-rainCloud)*(.35+.65*(1.-volume.r))*nightfall;
+      color+=vec3(.76,.85,1.)*(moonHalo+moonDisc*.95)*clearM;
+    }
   }
   return color;
 }
@@ -273,8 +277,11 @@ vec3 mountain(vec3 d,float u,float angle,vec3 sky){
   // Resolve the cold snow flutes against the warmer western faces.
   // Limit local contrast to solid texels so a distant ridge never gains
   // a fringe where it meets the sky.
-  vec4 broad=textureLod(aretes,suv,1.71+passId*.55);
-  vec3 ridge=mountain.rgb+clamp(mountain.rgb-broad.rgb,vec3(-.133),vec3(.133))*(.524*broad.a);
+  vec3 ridge=mountain.rgb;
+  if(passId<.5){
+    vec4 broad=textureLod(aretes,suv,1.71);
+    ridge+=clamp(mountain.rgb-broad.rgb,vec3(-.133),vec3(.133))*(.524*broad.a);
+  }
   float summit=smoothstep(.044,.193,suv.y*.47-.051);
   float lit=dot(ridge,vec3(.211,.714,.075));
   float snow=smoothstep(.503,.74,lit+.047*summit);
@@ -382,7 +389,6 @@ vec3 lake(vec3 d,vec3 camera){
   c*=1.+distant*(.261*run.y+.196*swellFar.x+.117*crest.y);
   c+=mix(vec3(1.,.822,.593),vec3(1.,.5,.18),dusk)*(2.24*s+split)*(1.-.924*reflectivity)*(1.-rainCloud)*(1.-nightfall);
   if(nightfall>.04){
-    vec3 moonDir=normalize(vec3(.42,.36,-.83));
     float ms=pow(clamp(dot(ray,moonDir),0.,1.),mix(1050.,240.,width));
     float mGlit=pow(max(0.,dot(normalize(ray.xz),normalize(moonDir.xz))),48.)*exp(-abs(ray.y-moonDir.y)*5.5);
     c+=vec3(.56,.68,.95)*(1.35*ms+mGlit*.18)*nightfall*(1.-.924*reflectivity)*(1.-rainCloud);

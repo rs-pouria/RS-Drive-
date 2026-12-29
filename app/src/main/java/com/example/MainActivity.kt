@@ -116,7 +116,6 @@ class MainActivity : ComponentActivity() {
       settings.apply {
         javaScriptEnabled = true
         domStorageEnabled = true
-        databaseEnabled = true
         mediaPlaybackRequiresUserGesture = false
         useWideViewPort = true
         loadWithOverviewMode = true
@@ -127,6 +126,12 @@ class MainActivity : ComponentActivity() {
         allowContentAccess = false
         mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         cacheMode = WebSettings.LOAD_DEFAULT
+      }
+      val prefs = getSharedPreferences("rs_driver_native", MODE_PRIVATE)
+      val lastCode = prefs.getInt("cached_version_code", -1)
+      if (lastCode != BuildConfig.VERSION_CODE) {
+        clearCache(true)
+        prefs.edit().putInt("cached_version_code", BuildConfig.VERSION_CODE).apply()
       }
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)

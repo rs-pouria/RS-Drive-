@@ -301,7 +301,11 @@ html[data-lang="fa"] #overlay.settings .disabledReason{
  margin-right:0;
  margin-left:.85em;
 }
+html[data-lang="fa"] #overlay.pause .panel nav:has(.row:nth-child(7)){
+ direction:ltr;
+}
 html[data-lang="fa"] #overlay.settings .soundLevel input{
+ direction:ltr;
  margin-right:0;
  margin-left:.5em;
 }

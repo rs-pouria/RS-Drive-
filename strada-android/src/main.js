@@ -45,7 +45,10 @@ function settings(){
   if(staging)return p
   let data
   try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
-  if(!data)return p
+  if(!data){
+    if(globalThis.AndroidBridge){p.pacing60=true;p.v21Restore=true}
+    return p
+  }
   const caps={steering:1,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:4,headlights:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1,lang:1}
   for(const key in p){
     const value=data[key]

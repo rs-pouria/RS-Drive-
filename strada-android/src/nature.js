@@ -183,7 +183,7 @@ export class Nature {
     const c=Math.floor(d/CHUNK),begin=c-(orbit?view.rear:driver?3:2)
     const end=c+Math.ceil((view.forest+14)/CHUNK)
     this.landscape.warm(c)
-    const eye=roadPoint(d)
+    const eye=this.origin?roadPoint(d,0,0,this.origin):(this.origin=roadPoint(d))
     const angle=heading(d),fx=Math.sin(angle),fz=-Math.cos(angle)
     const density=this.density
     const aperture=camera?Math.max(.92,Math.tan(camera.fov*Math.PI/360)*camera.aspect+.193):2.73
