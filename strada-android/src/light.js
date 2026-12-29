@@ -5,7 +5,7 @@ import {materialImage} from './surface-images.js'
 import {tunnelLampColors} from './tunnels-light.js'
 import {mix,smooth,tunnels,ranges,tunnelShade} from './route.js'
 
-export const surfaceFiles=['weather','chip','fields','beads','bark','schist','slate','groves','treeline.webp','luce.webp','tramonto.webp','aretes.webp']
+export const surfaceFiles=['weather.webp','chip.webp','fields.webp','beads.webp','bark.webp','schist.webp','slate.webp','groves.webp','treeline.webp','luce.webp','tramonto.webp','aretes.webp']
 export async function fetchMaps(names,onLoad,images){
   const items=await Promise.all(names.map(async n=>{
     const f=n.includes('.')?n:n+'.png'
@@ -27,7 +27,7 @@ export class LightRig {
     this.u={...textures,timedRun:U(0),sun:U(V()),keyLight:U(V()),bounce:U(V()),mist:U(V()),
       shadeVP:U(M()), shadeDepth:U(null), shadePixel:U(1/2048), passId:U(0),
       shadeLastVP:U(M()), shadeLast:U(null), shadeHistory:U(0),
-      probe:U(null),mirrorMap:U(null), mirrorVP:U(M()),
+      probe:U(null),mirrorMap:U(null), mirrorVP:U(M()), mirrorMips:U(1),
       terrainReach:U(new T.Vector2(930,467)),
       clock:U(0),dusk:U(0),nightfall:U(0),seaGate:U(0),waterLevel:U(0),rangeShift:U(0),
       damp:U(1), rain:U(0), rainCloud:U(0), canopySample:U(new T.Vector2()),under:U(0), tunnelHue:U(V(.98,.90,.76)), odometer:U(0), forest:U(0), sight:U(650),

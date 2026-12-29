@@ -52,7 +52,7 @@ export class TouchDeck{
       const button=node.parentElement.querySelector('[data-hold="'+name+'"]')
       return {button,bounds:button.getBoundingClientRect()}
     })
-    node.setPointerCapture(e.pointerId)
+    try{node.setPointerCapture(e.pointerId)}catch{}
     const bounds=node.getBoundingClientRect()
     const control={type,node,bounds,lane,level:1,y0:e.clientY}
     this.active.set(e.pointerId,control)
@@ -99,6 +99,7 @@ export class TouchDeck{
     const contact=this.active.get(id)
     if(contact){
       this.active.delete(id)
+      try{if(contact.node.hasPointerCapture?.(id))contact.node.releasePointerCapture(id)}catch{}
       this.lift(contact.node)
     }
   }

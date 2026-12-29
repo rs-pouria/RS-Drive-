@@ -76,7 +76,7 @@ vec3 localLight(vec3 w,vec3 p,vec3 axis,float brake,float lamps,float grain,vec4
 const roadFrag=/*glsl*/`
 uniform sampler2D chip,weather,mirrorMap;
 uniform mat4 mirrorVP;
-uniform float damp,rain;
+uniform float damp,rain,mirrorMips;
 // Expanding capillary waves in the standing water, measured in metres.
 // Cells carry independent phases and move the epicentre on every stroke.
 vec2 rings(vec2 p,float t){
@@ -217,9 +217,9 @@ void main(){
     }
   }
   vec2 bump=(rock.rg-.5)*.87+(grit.rg-.5)*.36+(top.br-.5)*.21;
-  if(rain>.025&&inside<.88&&dist<24.&&puddle>.02){
+  if(rain>.025&&inside<.88&&dist<(mirrorMips>.5?24.:12.)&&puddle>.02){
     vec2 pulses=rings(uv*1.911,clock*2.37)+rings(uv*2.746-.318,clock*3.13)*.759;
-    float strength=rain*puddle*(1.-inside)*(1.-smoothstep(6.,24.,dist));
+    float strength=rain*puddle*(1.-inside)*(1.-smoothstep(6.,mirrorMips>.5?24.:12.,dist));
     bump+=pulses*strength*.783;
     artificial+=vec3(.247,.279,.326)*abs(pulses.x+pulses.y)*strength;
   }
@@ -230,12 +230,15 @@ void main(){
     float fres=pow(1.-sat(dot(norm,v)),3.16);
     vec4 clip=mirrorVP*vec4(P,1.);
     vec2 uvRefl=clip.xy/clip.w*.5+.5;
-    // Measure the clean footprint. Derivatives of noisy normals otherwise
-    // select abrupt, very coarse mip levels within a single glassy puddle.
-    vec2 texels=uvRefl*vec2(textureSize(mirrorMap,0));
-    vec2 du=dFdx(texels),dv=dFdy(texels);
-    float footprint=.5*log2(max(1.,max(dot(du,du),dot(dv,dv))));
-    float lod=min(3.,footprint)+.29+rough*2.33;
+    float lod=0.;
+    if(mirrorMips>.5){
+      // Measure the clean footprint. Derivatives of noisy normals otherwise
+      // select abrupt, very coarse mip levels within a single glassy puddle.
+      vec2 texels=uvRefl*vec2(textureSize(mirrorMap,0));
+      vec2 du=dFdx(texels),dv=dFdy(texels);
+      float footprint=.5*log2(max(1.,max(dot(du,du),dot(dv,dv))));
+      lod=min(3.,footprint)+.29+rough*2.33;
+    }
     float distortion=mix(.061,.007,puddle)*(.4+.6*(1.-smoothstep(6.,150.,dist)));
     vec2 ripples=(top.rb-.5)*.0035+(grit.rg-.5)*.0011;
     uvRefl+=(bump*distortion+ripples*puddle)*vec2(.694,1.278);

@@ -243,7 +243,20 @@ class MainActivity : ComponentActivity() {
     }
   }
 
+  override fun onTrimMemory(level: Int) {
+    super.onTrimMemory(level)
+    if (level >= TRIM_MEMORY_RUNNING_LOW) {
+      webView?.evaluateJavascript("window.__stradaApp && window.__stradaApp.onMemoryPressure($level)", null)
+    }
+  }
+
+  override fun onLowMemory() {
+    super.onLowMemory()
+    webView?.evaluateJavascript("window.__stradaApp && window.__stradaApp.onMemoryPressure(80)", null)
+  }
+
   override fun onPause() {
+    webView?.evaluateJavascript("window.__stradaApp && window.__stradaApp.audio && window.__stradaApp.audio.sleep(true)", null)
     webView?.onPause()
     super.onPause()
   }
@@ -251,6 +264,7 @@ class MainActivity : ComponentActivity() {
   override fun onResume() {
     super.onResume()
     webView?.onResume()
+    webView?.evaluateJavascript("if(!document.hidden&&window.__stradaApp&&window.__stradaApp.audio)window.__stradaApp.audio.sleep(false)", null)
     applySystemBars(immersiveFullscreen)
   }
 

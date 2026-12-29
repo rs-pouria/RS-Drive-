@@ -149,6 +149,14 @@ export class Strada {
     this.action('pause')
     return true
   }
+  onMemoryPressure(level=10){
+    if(!this.ready)return
+    const critical=level>=15||level===80
+    this.game?.trimMemory?.(critical)
+    if(critical&&this.prefs.quality===0&&this.prefs.dynamic&&this.detail<2){
+      this.setDetail(Math.min(2,this.detail+1),performance.now())
+    }
+  }
   async prepare(){
     const report=loaderProgress(loader,document.getElementById('loadMessage'),!!window.__stradaFiles)
     report(0,tr('Opening the route'))

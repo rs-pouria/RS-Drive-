@@ -298,6 +298,7 @@ export class Renderer {
   }
   applyTargetMips(view){
     const mips=!view.lite
+    if(this.u?.mirrorMips)this.u.mirrorMips.value=mips?1:0
     const filter=mips?T.LinearMipmapLinearFilter:T.LinearFilter
     for(const rt of [this.mirrorTex,this.cubeTarget]){
       const tex=rt?.texture
@@ -305,6 +306,21 @@ export class Renderer {
       tex.generateMipmaps=mips
       tex.minFilter=filter
       tex.needsUpdate=true
+    }
+  }
+  trimMemory(aggressive=false){
+    // Free idle pooled traffic cars first (safe anytime).
+    if(this.standby){
+      for(const pool of this.standby){
+        for(const car of pool){
+          car.traverse?.(o=>{if(o.userData?.own)o.geometry?.dispose?.()})
+        }
+        pool.length=0
+      }
+    }
+    if(aggressive){
+      this.r?.renderLists?.dispose?.()
+      this.force=true
     }
   }
   applyAnisotropy(view){

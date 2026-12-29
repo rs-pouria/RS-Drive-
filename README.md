@@ -1,12 +1,12 @@
 <div dir="rtl" align="center">
 
-<img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/01-hero-v1.5.png" width="100%" alt="RS Driver — بازی رانندگی آفلاین اندروید">
+<img src="https://raw.githubusercontent.com/rs-pouria/RS-Drive-/main/docs/screenshots/01-hero-v1.6.png" width="100%" alt="RS Driver — بازی رانندگی آفلاین اندروید">
 
 # 🏁 RS Driver — بازی رانندگی جاده کوهستانی (آفلاین)
 
 **۲۴ کیلومتر جاده کوهستانی، ۳ خودروی اسپرت، باران و روز و شب، مسابقه و حالت عکاسی — بدون نیاز به اینترنت!**
 
-[![دانلود نسخه جدید](https://img.shields.io/badge/%F0%9F%93%A5_%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_%D9%85%D8%B3%D8%AA%D9%82%DB%8C%D9%85_APK_(%D9%86%D8%B3%D8%AE%D9%87_1.5)-ffb512?style=for-the-badge&logo=android&logoColor=111419)](https://github.com/rs-pouria/RS-Drive-/releases/download/v1.5.0/RS-Driver-Android-v1.5-release.apk)
+[![دانلود نسخه جدید](https://img.shields.io/badge/%F0%9F%93%A5_%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_%D9%85%D8%B3%D8%AA%D9%82%DB%8C%D9%85_APK_(%D9%86%D8%B3%D8%AE%D9%87_1.6)-ffb512?style=for-the-badge&logo=android&logoColor=111419)](https://github.com/rs-pouria/RS-Drive-/releases/download/v1.6.0/RS-Driver-Android-v1.6-release.apk)
 &nbsp;
 [![صفحه انتشارها](https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D9%87_%D8%B1%DB%8C%D9%84%DB%8C%D8%B2%D9%87%D8%A7-1f2937?style=for-the-badge&logo=github&logoColor=white)](https://github.com/rs-pouria/RS-Drive-/releases/latest)
 
@@ -59,13 +59,13 @@
 
 <br>
 
-- **نام بسته:** `com.rsdrive.app` · **نسخه:** `1.5` (`versionCode: 6`) · `minSdk 24` / `targetSdk 36`
+- **نام بسته:** `com.rsdrive.app` · **نسخه:** `1.6` (`versionCode: 7`) · `minSdk 24` / `targetSdk 36`
 - **ساختار مخزن:**
-  - `app/` — پوسته‌ی اندروید (Kotlin + WebView آفلاین با `StradaAssetInterceptor`)
+  - `app/` — پوسته‌ی اندروید (Kotlin + WebView آفلاین با `StradaAssetInterceptor` و R8 فعال)
   - `strada-android/` — سورس وب و WebGL2 (Three.js + Vite)
   - `strada-original/` — نسخه‌ی مرجع
   - `.github/workflows/` — بیلد و انتشار خودکار APK امضاشده
-- **بهینه‌سازی‌های کلیدی نسخه‌ی ۱.۵:** بازنویسی حلقه‌ی `nature.populate()` (تا ۱۳.۱× سریع‌تر روی CPU)، مدیریت ۳سطحی VRAM در `SurfaceImages` (~336 MB ← ~90 MB در Minimal)، برش کوهستان پشت مه در `Crinale`، حذف `generateMipmaps` روی بافرهای بازتاب در `Lite`/`Minimal`، قفل واقعی مود `60 Hz` نمایشگر و تشخیص دقیق رم از `ActivityManager`.
+- **بهینه‌سازی‌های کلیدی تا نسخه‌ی ۱.۶:** R8 + `isShrinkResources`، تبدیل بی‌اتلاف ۸ بافت PNG به WebP (۴.۹ MB صرفه‌جویی)، مدیریت فشار حافظه (`onTrimMemory` / `trimMemory`)، ایمن‌سازی `setPointerCapture` لمسی، حذف `dFdx`/`textureSize` روی جاده‌های بدون mipmap، بازنویسی `nature.populate()` (تا ۱۳.۱× سریع‌تر)، مدیریت ۳سطحی VRAM، برش کوهستان پشت مه (`Crinale`) و قفل واقعی مود `60 Hz`.
 - **محدودیت:** حالت رانندگی خصوصی دونفره آنلاین است و در این نسخه‌ی آفلاین غیرفعال شده است.
 - **منبع اصلی:** بر پایه‌ی پروژه‌ی متن‌باز [Strada · Passo Sera](https://github.com/Leonxlnx/Strada) از Leon Lin با مجوز MIT.
 
